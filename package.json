@@ -1,0 +1,35 @@
+{
+  "name": "dmv",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pranftw/dmv.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/pranftw/dmv/issues"
+  },
+  "homepage": "https://github.com/pranftw/dmv#readme",
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource-variable/space-grotesk": "^6.0.2",
+    "lucide": "^1.98.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "vite": "^6.4.2",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

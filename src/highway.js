@@ -1,0 +1,276 @@
+import { drive } from './vehicle.js'
+import { checkSpeed, collide, mph, praise, warn } from './lessons.js'
+
+// Match the lane paint and signs in freeway.js. Distances are meters north of spawn.
+const join = 110, taper = 350, end = 410, exit = 920, fork = 1120, posted30 = 1250, finish = 1350
+const rampX = d => 14.5 + .075 * Math.max(0, d - fork)
+const laneX = (lane, d) => lane >= 3 ? rampX(d) + (lane - 3) * 4 : 2.5 + lane * 4
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
+const toFeet = meters => Math.max(0, Math.round(meters * .328084) * 10) + ' ft'
+
+// Reproducible starting positions let a learner retry the same traffic situation.
+// The right-lane pair leaves a three-second opening for a merge at 50 mph.
+export function initHighway(s) {
+  const npc = (x, d, v, color) => ({
+    x, z: -d, h: x < 0 ? Math.PI : 0, v, target: v, color, spin: 0, brake: false
+  })
+  s.traffic = [
+    npc(10.5, 127, 23.4, 0xd95236), npc(10.5, -9, 22.85, 0x247abd), npc(10.5, -185, 23.5, 0xadafbc),
+    npc(6.5, 22, 23.5, 0x8ba9b3), npc(6.5, -118, 24.45, 0xc63a37), npc(6.5, -251, 23.9, 0x3d8c78),
+    npc(2.5, -39, 24.5, 0xf8f3e6), npc(2.5, -147, 24.5, 0x425568),
+    npc(-2.5, 87, 24.5, 0xf7ecdf), npc(-6.5, 30, 23, 0x42a294), npc(-10.5, 153, 22, 0x254c8b),
+    npc(-2.5, 279, 24, 0xa13038), npc(-6.5, 222, 23, 0xb6bac1)
+  ]
+  s.road = {
+    lane: 3, merged: false, exited: false, dir: 0, shift: null, pending: null,
+    rear: -100, left: -100, right: -100, heldCruise: false, safe: 0, close: 0
+  }
+  s.gap = null
+  s.cruise = 0
+  s.distance = join
+  s.status = 'Accelerate with W or cruise at 50 with F'
+  return s
+}
+
+function moveTraffic(s, dt) {
+  const c = s.car
+  for (const car of s.traffic) {
+    if (car.x < 0) {
+      car.z += car.v * dt
+      // Recycle opposing traffic outside the camera's 170 m draw radius.
+      if (car.z - c.z > 180) car.z -= 404
+    } else {
+      let target = car.target
+      // Leave room ahead and brake for a slower vehicle, including the learner.
+      for (const other of s.traffic) {
+        if (other.x !== car.x || other.z >= car.z) continue
+        target = Math.min(target, other.v + (car.z - other.z - 8 - 2.4 * car.v) * .55)
+      }
+      if (Math.abs(c.x - car.x) < 2.4 && c.z < car.z) {
+        target = Math.min(target, c.speed + (car.z - c.z - 8 - 2.4 * car.v) * .55)
+      }
+      const accel = clamp((target - car.v) * 2.3, -8, 1.8)
+      car.brake = accel < -.45
+      car.v = Math.max(0, car.v + accel * dt)
+      car.z -= car.v * dt
+      // Re-enter behind the player only when the lane is clear at the spawn point.
+      if (c.z - car.z > 220) {
+        const z = c.z + 211
+        if (s.traffic.every(other => other.x !== car.x || Math.abs(other.z - z) > 85)) car.z = z
+      }
+    }
+    car.spin -= car.v * dt / .342
+  }
+}
+
+export function gapInLane(s, lane) {
+  const c = s.car
+  let ahead = Infinity, behind = Infinity, closing = 0
+  for (const t of s.traffic) {
+    if (t.x !== laneX(lane, -c.z)) continue
+    const delta = c.z - t.z
+    if (delta > 0) ahead = Math.min(ahead, delta - 4.4)
+    else if (-delta - 4.4 < behind) {
+      behind = -delta - 4.4
+      closing = t.v - c.speed
+    }
+  }
+  // Exercise thresholds. Account for traffic closing from behind during a shift.
+  const open = ahead >= Math.max(8, 2 * c.speed) && behind >= Math.max(9, c.speed + 3 * closing)
+  return { ahead, behind, open }
+}
+
+const recent = (s, field) => s.time - s.road[field] < 7
+const side = dir => dir < 0 ? 'left' : 'right'
+function startShift(s, dir) {
+  const {road: r, car: c} = s
+  r.pending = {
+    dir, signal: c.signal === dir && s.signalAge >= .35,
+    rear: recent(s, 'rear'), shoulder: recent(s, side(dir)),
+    open: gapInLane(s, r.lane + dir).open
+  }
+}
+
+function crossLine(s, lane) {
+  const {road: r, car: c} = s
+  const d = -c.z
+  const dir = Math.sign(lane - r.lane)
+  if (!r.pending || r.pending.dir !== dir) startShift(s, dir)
+  const {signal, rear, shoulder, open} = r.pending
+  const entry = !r.merged && r.lane === 3 && lane === 2
+  if (entry && d < join) {
+    warn(s, 'early', 'Solid entrance line', 'Stay in the acceleration lane until the solid white line ends. Merge over the dashes.')
+  }
+  if (lane === 3 && d < taper) {
+    warn(s, 'back-ramp', 'Stay on the main road', 'The acceleration lane ends ahead. Do not use it to pass on the right.')
+  }
+  if (!signal) warn(s, 'signal-' + lane, 'Signal before moving', 'Use ' + (dir < 0 ? 'Q for left' : 'E for right') + ' early enough for other drivers to react. Keep it on as you start moving over.')
+  if (!rear || !shoulder) warn(s, 'scan-' + lane, 'Check before moving', 'Check the mirror with V and your ' + side(dir) + ' blind spot with ' + (dir < 0 ? 'Z' : 'X') + ' just before you steer.')
+  if (!open || !gapInLane(s, lane).open) {
+    warn(s, 'gap-' + lane, 'Unsafe lane change', 'Leave room ahead and behind. Yield to through traffic and let a faster car pass before moving over.')
+  }
+  if (entry) {
+    r.merged = true
+    if (c.speed * mph < 40) warn(s, 'match', 'Too slow for this gap', 'The traffic here is flowing near 50 mph. Use the acceleration lane to approach its speed before merging.')
+    s.checks[0] = true
+    praise(s, 'Merged into traffic', 'Keep at least three seconds behind the car ahead.')
+  }
+  r.exited = lane === 3 && d >= exit
+  if (r.exited) praise(s, 'Exit 249D', 'Brake gently in the exit lane. Aim for 30 mph before the bend.')
+  r.lane = lane
+  r.pending = null
+  if (!r.shift) c.signal = 0
+  r.left = r.right = r.rear = -100
+}
+
+function advance(s, keys, dt, assist) {
+  const {car: c, road: r} = s
+  const dir = Number(!!keys.right) - Number(!!keys.left)
+  // The existing set speed persists at the exit. The driver must deliberately
+  // slow down and can then select the ramp preset to maintain 30 mph.
+  if (keys.cruise && !r.heldCruise) s.cruise = s.cruise ? 0 : r.exited ? 30 : 50
+  r.heldCruise = !!keys.cruise
+  if (keys.brake || keys.backward) s.cruise = 0
+  if (keys.backward) warn(s, 'reverse', 'No backing up', 'Never reverse on an expressway. If you miss an exit, continue to the next legal exit.')
+  if (keys.rear) r.rear = s.time
+  if (keys.lookL) r.left = s.time
+  if (keys.lookR) r.right = s.time
+
+  const x = c.x, z = c.z, h = c.h
+  const speed = c.speed
+  const setpoint = s.cruise / mph
+  // Reuse engine, braking and wheel motion. Map steering separately for a
+  // stable, keyboard-sized lane change at freeway speed.
+  c.steer = 0
+  c.h = 0
+  drive(c, {forward: s.cruise ? speed < setpoint : keys.forward, brake: keys.brake}, dt, false)
+  if (s.cruise && (speed - setpoint) * (c.speed - setpoint) <= 0) c.speed = setpoint
+  const dist = c.speed * dt
+  const d = -z
+  if (assist && !r.shift && dir && r.dir !== dir && c.speed > .5) {
+    startShift(s, dir)
+    r.shift = {x, lane: r.lane + dir, p: 0}
+  }
+  r.dir = dir
+  if (r.shift) {
+    const p = r.shift.p = Math.min(1, r.shift.p + dist / 36)
+    const target = laneX(r.shift.lane, d)
+    c.x = r.shift.x + (target - r.shift.x) * p * p * (3 - 2 * p)
+    c.h = Math.asin(clamp((c.x - x) / (dist || 1), -.25, .25))
+    if (p === 1) {
+      r.shift = null
+      c.signal = 0
+    }
+  } else if (assist) {
+    // Track the ramp after the split. Ease back to center if assist was enabled mid-lane.
+    const center = laneX(r.lane, d)
+    const delta = laneX(r.lane, d + dist) - center
+    c.x = x + delta + clamp(center - x, -.4, .4) * Math.min(1, dist * .22)
+    c.h = Math.atan2(c.x - x, dist || 1)
+  } else {
+    // Manual: hold to steer and release to straighten. No lane snapping.
+    c.h = h + (dir * .14 - h) * (1 - Math.exp(-dt * 6))
+    c.x = x + dist * Math.sin(c.h)
+    const offset = c.x - laneX(r.lane, d)
+    if (Math.abs(offset) < .25) r.pending = null
+    else if (!r.pending && (c.x - x) * offset > 0) startShift(s, Math.sign(offset))
+  }
+  c.z = z - dist * Math.cos(c.h)
+  c.steer = clamp((c.h - h) * 2.65 / (dist || 1), -.18, .18)
+  c.roll += (-c.steer * c.speed / 50 - c.roll) * Math.min(1, dt * 5)
+}
+
+function checkRoad(s) {
+  const {car: c, road: r} = s
+  const d = -c.z
+  if (c.x < 1.22) return warn(s, 'median', 'Median barrier', 'Keep the solid yellow line on your left and all wheels in your lane.', true)
+  if (d >= fork && !r.exited) return warn(s, 'miss', 'Exit missed', 'Continue to the next exit in real traffic. Never reverse or cut across the striped triangle.', true)
+  const edge = d < taper ? 16.5 : d < end ? 16.5 - (d - taper) / 15 : d < exit ? 12.5 : rampX(d) + 2
+  if (c.x > edge - .75) {
+    if (d >= taper && d < end) return warn(s, 'taper', 'Acceleration lane ended', 'Find a gap and merge left while the line is dashed. Yield to vehicles on the main road.', true)
+    return warn(s, 'shoulder', 'Off the roadway', 'Stay inside the white edge line. Use the shoulder only for an emergency.', true)
+  }
+  if (d >= fork && c.x < rampX(d) - 1.25) return warn(s, 'gore', 'Stay on the ramp', 'Follow the ramp to the right. Keep clear of the striped area between roadways.', true)
+  const lane = d >= fork ? 3 : Math.round((c.x - 2.5) / 4)
+  if (lane !== r.lane) crossLine(s, lane)
+  if (d >= fork && c.speed * mph > 34) warn(s, 'curve', 'Slow before the bend', 'The yellow 30 mph plaque advises a safe curve speed. This exercise asks you to reach it before the bend.')
+}
+
+function checkFollowing(s, dt) {
+  const {road: r, car: c} = s
+  const seconds = gapInLane(s, r.lane).ahead / Math.max(.1, c.speed)
+  s.gap = seconds < 8 ? Math.max(0, seconds) : null
+  if (!r.merged || r.exited) return
+  r.close = seconds < 2.95 ? r.close + dt : 0
+  if (r.close > (seconds < 1.6 ? .35 : 2.4)) {
+    warn(s, 'following', 'Too close', 'Ease off or brake gently to restore a three-second gap for this exercise. In bad weather leave even more time.')
+  }
+  r.safe = c.speed * mph >= 40 && seconds >= 3 ? r.safe + dt : 0
+}
+
+export function shiftTip(s, dir, assist, ready) {
+  const left = dir < 0
+  if (s.car.signal !== dir) return left ? 'Q · Signal left' : 'E · Signal right'
+  if (!recent(s, 'rear')) return 'V · Check your mirror'
+  if (!recent(s, side(dir))) return left ? 'Z · Check left blind spot' : 'X · Check right blind spot'
+  if (!ready) return 'Wait for the dashed line'
+  if (!gapInLane(s, s.road.lane + dir).open) return 'Yield · Wait for a safe gap'
+  if (s.signalAge < .35) return 'Give traffic time to react'
+  return (assist ? 'Tap ' : 'Steer ') + (left ? '← to merge' : '→ to move right')
+}
+
+function guidance(s, assist) {
+  const {road: r, car: c} = s
+  const d = -c.z, speed = c.speed * mph
+  s.distance = !r.merged ? (d < join ? join : taper) - d : r.exited ? finish - d : Math.max(0, exit - d)
+  if (r.shift) return 'Stay alert as you move over'
+  if (!r.merged) {
+    if (speed < 35) return s.cruise ? 'Matching traffic · 50 mph' : 'W · Accelerate or F · Cruise at 50'
+    return shiftTip(s, -1, assist, d >= join)
+  }
+  if (r.exited) {
+    if (speed > 30.1 || s.cruise > 30) return 'Brake to 30 mph · ↓ or Space'
+    if (!s.cruise && speed < 30) return 'F · Hold 30 mph on the ramp'
+    if (!assist && d > fork - 30) return 'Follow the ramp right · 30 mph'
+    return d < posted30 ? '30 mph advisory · Curve ahead' : '30 mph limit · Stay in lane'
+  }
+  if (s.gap !== null && s.gap < 3) return 'Ease off · ' + s.gap.toFixed(1) + ' s gap'
+  if (d >= 690 && r.lane < 2) return shiftTip(s, 1, assist, true)
+  if (d >= 819) return shiftTip(s, 1, assist, d >= exit)
+  if (d >= 685) return 'Exit 249D on right · ' + toFeet(exit - d)
+  if (speed < 40) return 'Match traffic · F for 50 mph'
+  return s.gap === null ? 'Road clear · Keep a 3 s gap' : 'Gap ' + s.gap.toFixed(1) + ' s · Keep 3 s or more'
+}
+
+// Shared movement and road checks for the through trip and Move Over drill.
+export function stepFreeway(s, keys, dt, assist = true) {
+  if (s.done || s.impact) return
+  s.time += dt
+  s.signalAge = s.car.signal ? s.signalAge + dt : 0
+  advance(s, keys, dt, assist)
+  moveTraffic(s, dt)
+  collide(s)
+  if (s.impact) return
+  checkRoad(s)
+  if (s.impact) return
+  s.limit = -s.car.z >= posted30 ? 30 : 55
+  checkSpeed(s, dt)
+  checkFollowing(s, dt)
+  return true
+}
+
+export function updateHighway(s, keys, dt, assist = true) {
+  if (!stepFreeway(s, keys, dt, assist)) return
+  if (s.road.safe >= 4 && !s.checks[1]) {
+    s.checks[1] = true
+    praise(s, 'Safe following distance', 'Keep checking the gap. Count from when the car ahead passes a roadside marker.')
+  }
+  s.status = guidance(s, assist)
+  if (-s.car.z >= finish) {
+    s.checks[2] = true
+    if (!s.checks[1]) warn(s, 'pace', 'Practice a steady gap', 'Stay near traffic speed, at least 40 mph here, with a three-second gap for four seconds.')
+    s.done = true
+    s.passed = !s.errors.length && s.checks.every(Boolean)
+    s.cruise = 0
+  }
+}
