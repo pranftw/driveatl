@@ -24,7 +24,7 @@ export const lessons=[
   lesson('walk','Pedestrian crossing','walk',['Slow for the crosswalk','Stop for the pedestrian','Proceed when the crossing clears'],
     'Stop and stay stopped for a person in the crosswalk on your half of the road or approaching within one lane of it. Check for more pedestrians before proceeding.',0,100,{sign:'pedestrian'}),
   lesson('red','Right on red','light',[signal,'Stop and yield to cross traffic',right],
-    'Unless a sign prohibits it, a right on a steady circular red is optional after a full stop. Yield to all traffic and pedestrians. You can wait for green.',0,0,{turn:1,sign:'red'}),
+    'Unless a sign prohibits it, a right on a steady circular red is optional after a full stop. Yield to all traffic and pedestrians. You can wait for green.',0,0,{turn:1,sign:'redLight'}),
   lesson('posted','No turn on red','light',[signal,'Stop and wait for green',right],
     'A NO TURN ON RED sign removes the usual option. A full stop and a gap in traffic are still insufficient. Wait for green, then check the crosswalk.',-100,100,{turn:1,noRed:true,sign:'noTurnRed'}),
   lesson('yield','Yield to traffic','yield',['Slow at the yield sign','Let cross traffic pass',through],
@@ -137,14 +137,14 @@ function coachTurn(s,keys,dt,guided){
   if(p){
     p.angle=Math.max(0,p.angle+Math.sign(c.speed)*Math.hypot(c.x-previous.x,c.z-previous.z)/p.r)
     if(p.angle>=Math.PI/2){
-      c.h=dir*Math.PI/2
+      c.h=dir*Math.PI/2;c.steer=0
       c.x=p.x;c.z=p.z
       c.signal=0;s.turnPath=null;s.beginTurn=false
       return
     }
     c.h=dir*p.angle
     c.x=p.x-dir*p.r*Math.cos(p.angle)
-    c.z=p.z+p.r*Math.sin(p.angle)
+    c.z=p.z+p.r*(1-Math.sin(p.angle))
     c.steer=dir*.34
   }
 }
@@ -230,3 +230,4 @@ export function updateCity(s,keys,dt,guided=true){
     s.checks[2]=true;s.done=true;s.passed=!s.errors.length
   }
 }
+export const move=lesson('move','Move Over','freeway',['Spot the stopped patrol car','Move left when safe','Pass with a clear buffer'], 'For a stopped emergency vehicle with flashing lights, move one lane away if safe. If a lane change is unsafe or impossible, slow below the speed limit and be ready to stop.',0,-280,{start:0,highway:true,move:true,sign:'slower'})

@@ -1,3 +1,4 @@
+import {notices} from "./notices.js"
 import './style.css'
 import {createView} from './view.js'
 import {createFreeway} from './freeway.js'
@@ -11,6 +12,7 @@ import {icon} from './icons.js'
 import {sources} from './bank.js'
 
 shell()
+document.querySelector("#study").dataset.licenses=JSON.stringify(notices)
 const storageKey='driveATL.1'
 const saved={wins:{},bad:{},seen:{},exams:[],tries:{},drills:{},assist:true,small:false}
 try{Object.assign(saved,JSON.parse(localStorage.getItem(storageKey)||'{}'))}catch{}
