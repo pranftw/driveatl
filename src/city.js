@@ -94,6 +94,7 @@ function batch(geometries, material) {
         if(!data.length)continue
       }
       const mesh = new THREE.InstancedMesh(geometries[shape], material, data.length/2)
+      mesh.name = type
       mesh.castShadow = shadows
       mesh.receiveShadow = !material.isMeshBasicMaterial
       for (let i=0; i<data.length; i+=2) {

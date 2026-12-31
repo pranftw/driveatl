@@ -8,7 +8,7 @@ export const actions = {
   forward: ['w','arrowup'], brake:['s','arrowdown',' '], backward:['b'],
   left:['a','arrowleft'], right:['d','arrowright'],
   signalL:['q'],signalR:['e'],reset:['r'],camera:['c'],pause:['escape','p'],
-  lookL:['z'],lookR:['x'], rear:['v'], help:['?'], horn:['h'],cruise:['f']
+  lookL:['z'],lookR:['x'], rear:['v'], help:['?'], horn:['h'],lights:['l'],cruise:['f']
 }
 export function keyboard(setAction) {
   const keyMap = Object.keys(actions).reduce((out, actionName) => ({

@@ -1,5 +1,8 @@
 import * as T from 'three'
 import {createCity} from './city.js'
+import {policeCar} from './moveOver.js'
+import {createWeather} from './weather.js'
+import {createRoundabout} from './roundabout.js'
 import {roads} from './roads.js'
 import {automobile,group} from './models.js'
 import {followCamera} from './vehicle.js'
@@ -19,6 +22,7 @@ function makeScene(highway){
   scene.add(hemi,sun,sun.target)
   const world=highway?highway(scene):createCity(scene)
   const street=highway?null:roads(scene)
+  const weather=highway?null:createWeather(scene,sun,hemi)
   const player=automobile(scene,0xffb20b,true)
   const crowd=[]
   const guide=group(scene)
@@ -32,7 +36,7 @@ function makeScene(highway){
     m.position.z=i*1.14
     guide.add(m)
   }
-  const actors=highway?{}:{person:pedestrian(scene),bus:schoolBus(scene),train:commuterTrain(scene),gate:crossingGate(scene)}
+  const actors=highway?(highway===createRoundabout?{}:{patrol:policeCar(scene)}):{person:pedestrian(scene),bus:schoolBus(scene),train:commuterTrain(scene),gate:crossingGate(scene)}
   function setup(s){
     street?.setup(s.m)
     for(const obj of Object.values(actors))obj.visible=false
@@ -51,6 +55,11 @@ function makeScene(highway){
     const {m,car:c,time:t}=s
     world(c.x,c.z)
     street?.update(s)
+    if(s.police){
+      actors.patrol.visible=true
+      actors.patrol.position.set(s.police.x,0,s.police.z)
+      actors.patrol.userData.update(t)
+    }
     if(s.bus!==undefined){
       actors.bus.visible=s.bus<89
       actors.bus.position.set(m.x-2.25,0,m.z+s.bus)
@@ -58,7 +67,9 @@ function makeScene(highway){
     }
     if(s.person!==undefined){
       actors.person.visible=s.person>-6.3
-      actors.person.position.set(m.x+s.person,0,m.z+6.92)
+      actors.person.rotation.y=m.id==='pedgreen'?-Math.PI/2:0
+      if(m.id==='pedgreen')actors.person.position.set(m.x+6.92,0,m.z+s.person)
+      else actors.person.position.set(m.x+s.person,0,m.z+6.92)
       actors.person.userData.update(t,s.trigger!==null)
     }
     if(s.train!==undefined){
@@ -70,10 +81,11 @@ function makeScene(highway){
     }
     sun.target.position.set(Math.floor(c.x/4)*4,0,Math.floor(c.z/4)*4)
     sun.position.copy(sun.target.position).add(sunPos)
+    weather?.(s)
     player.update(c,t)
     player.root.visible=view!==1
     const {x,z}=c
-    guide.visible=assist&&!m.free&&!m.highway&&!s.done&&!k.rear&&!k.lookL&&!k.lookR
+    guide.visible=assist&&!m.circle&&!m.free&&!m.highway&&!s.done&&!k.rear&&!k.lookL&&!k.lookR
     if(guide.visible){
       const limit=m.id==='bus'?35:10
       if(!s.crossed&&z<m.z+limit+11)guide.visible=false
@@ -98,7 +110,7 @@ export function createView(canvas){
   renderer.shadowMap.type=T.PCFShadowMap
   const camera=new T.PerspectiveCamera(56,1,.085,1200)
   const city=makeScene()
-  let interstate,active=city
+  let interstate,round,active=city
   let snap=true,priorView,scale=1
   const resize=()=>{
     const w=canvas.clientWidth,h=canvas.clientHeight
@@ -113,7 +125,7 @@ export function createView(canvas){
   resize()
   return {
     setup(s,freewayFactory){
-      active=s.m.highway?(interstate??=makeScene(freewayFactory)):city
+      active=s.m.circle?(round??=makeScene(createRoundabout)):s.m.highway?(interstate??=makeScene(freewayFactory)):city
       active.setup(s)
       snap=true
     },

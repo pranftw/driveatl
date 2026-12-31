@@ -1,6 +1,6 @@
 # Georgia permit study guide
 
-[Georgia DDS](https://dds.georgia.gov/testing-and-training/test-and-exams-information) scores Road Rules and Road Signs separately. You need **15 of 20 on each**. Aim for two practice runs at 18 or better on both, then review every missed item. These are study goals and cannot predict an exam result.
+[Georgia DDS](https://dds.georgia.gov/testing-and-training/test-and-exams-information) scores Road Rules and Road Signs separately. You need **15 of 20 on each**. Aim for three fresh practice runs at 19 or better on both, then review every missed item. These are study goals and cannot predict an exam result.
 
 ## What to practice
 
@@ -28,4 +28,4 @@ The [DDS practice page](https://dds.georgia.gov/testing-and-training/practice-te
 | 37, 39 | Railroad gates and warning lights | `rr-rail-arm`, `rr-rail-second` |
 | 46–50 | Visual sign recognition | `merge`, `noRight`, `slippery`, `school`, `hill` |
 
-The game contains 160 original [rules questions](src/bank.js) and 100 [sign, signal and marking questions](src/signs.js). This audit covers the public sample only. Use the full manual and check current DDS instructions before your visit.
+The source banks contain 225 original [rules questions](src/bank.js) and 180 [sign, signal and marking questions](src/signs.js). See the [visual inventory](SIGN-COVERAGE.md) and [handoff](HANDOFF.md) for integration status. This audit covers the public sample only. Use the full manual and check current DDS instructions before your visit.

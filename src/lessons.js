@@ -54,7 +54,11 @@ export function startLesson(m){
     if(m.id==='order')spawn(24,-lane,-Math.PI/2,0,1)
     if(m.id==='green'||m.id==='red'||m.id==='yield')spawn(-40,lane,Math.PI/2,0,0)
     if(m.id==='left')spawn(-lane,-39,Math.PI,0,1)
-    if(m.id==='walk')s.person=5.09
+    if(m.id==='walk'||m.id==='pedgreen')s.person=5.09
+    if(m.id==='pedgreen'){s.light=2;s.crossLight=0}
+    if(m.flash!==undefined){s.light=m.flash;s.crossLight=m.flash===-1?-1:1-m.flash}
+    if(m.weather){s.lamps='off';spawn(-lane,15,Math.PI,6.4)}
+    if(m.id==='brakes')spawn(lane,54,0,5.9,1)
     if(m.id==='rail')s.train=-59
     if(m.id==='bus')s.bus=29
   }
@@ -88,7 +92,24 @@ function moveTraffic(s,dt,d){
   const a=s.traffic[0]
   if(s.trigger===null&&d<=(id==='bus'?18:id==='rail'?26:id==='walk'?14:17))s.trigger=t
   const elapsed=s.trigger===null?0:t-s.trigger
-  if(id==='order'){
+  if(id==='brakes'){
+    const gap=a.z-m.z-11.5
+    if(gap<=.02&&s.car.z-a.z<18&&s.queueTimer===undefined)s.queueTimer=t
+    const waiting=t-(s.queueTimer??t)
+    const go=waiting>=2.2
+    a.brake=!go&&gap<4
+    a.v=go?Math.min(8,a.v+dt*3):Math.min(5.9,Math.sqrt(2*5.2*Math.max(gap,0)))
+    a.z-=a.v*dt
+    a.spin-=a.v*dt/.34
+    const room=s.car.z-a.z-4.45
+    if(!go&&room<2.4&&room>0&&s.car.speed>1.4)
+      warn(s,'tail','Too close to stop','Brake sooner. Watch the lead vehicle and leave room for it to stop suddenly.')
+    s.busy=!go||a.z>m.z+3
+    s.ahead=room
+  }else if(id==='pedgreen'){
+    s.person=5.09-elapsed*1.32
+    s.busy=s.person>-.45
+  }else if(id==='order'){
     a.x=m.x+Math.max(11.3,24-t*5.4)-Math.max(0,elapsed-1.7)**2*1.35
     a.brake=elapsed<1.7&&a.x<=m.x+11.4
     s.busy=a.x>m.x-4
@@ -124,8 +145,9 @@ function coachTurn(s,keys,dt,guided){
   const dir=m.turn
   const tap=dir>0?keys.right:keys.left
   const ready=dir&&guided&&dz<15&&dz>2&&Math.abs(dx-lane)<1.64
-  if(ready&&tap)s.beginTurn=true
-  const steerHelp=ready&&tap||s.turnPath||s.beginTurn
+  if(!tap)s.turnLatch=false
+  if(ready&&tap&&!s.turned)s.beginTurn=true
+  const steerHelp=ready&&tap||s.turnPath||s.beginTurn||s.turnLatch
   const previous={x:c.x,z:c.z}
   drive(c,steerHelp?{...keys,left:false,right:false}:keys,dt,guided)
   if(!s.turnPath&&s.beginTurn&&c.z-m.z<=7.5){
@@ -139,7 +161,7 @@ function coachTurn(s,keys,dt,guided){
     if(p.angle>=Math.PI/2){
       c.h=dir*Math.PI/2;c.steer=0
       c.x=p.x;c.z=p.z
-      c.signal=0;s.turnPath=null;s.beginTurn=false
+      c.signal=0;s.turnPath=null;s.beginTurn=false;s.turnLatch=true;s.turned=true
       return
     }
     c.h=dir*p.angle
@@ -177,6 +199,12 @@ export function updateCity(s,keys,dt,guided=true){
   const d=dz-2.21-line
   s.distance=d
   moveTraffic(s,dt,d)
+  if(m.weather){
+    s.checks[0]=s.lamps==='low'
+    if(s.lamps!=='low'&&Math.abs(c.speed)>.65)
+      warn(s,'beams',s.lamps==='off'?'Turn on headlights':'Switch to low beams',m.note)
+  }
+  if(m.id==='flashyellow'&&d<10&&c.speed*mph<=15)s.slowed=true
   if(m.id==='school'||m.id==='work')s.limit=dz<=36.2?15:25
   checkSpeed(s,dt)
   collide(s)
@@ -191,20 +219,24 @@ export function updateCity(s,keys,dt,guided=true){
   if(!s.crossed){
     nearLine(s,d)
     if(m.turn&&c.signal===m.turn&&s.signalAge>=.35)s.checks[0]=true
-    if(!m.turn&&(d<=15||s.stopped))s.checks[0]=true
+    if(!m.weather&&!m.turn&&(d<=15||s.stopped))s.checks[0]=true
     if(m.id==='walk'&&c.speed*mph>17&&d<=9)warn(s,'approach','Too fast for this crossing','Ease off and prepare to stop when someone is entering the crosswalk.')
     if(m.id==='yield'&&d<6&&c.speed*mph<=12)s.slowed=true
-    s.checks[1]=(m.id==='yield'?!!s.slowed:m.id==='left'?!s.busy:s.stopped)&&
+    s.checks[1]=(m.id==='yield'?!!s.slowed:m.id==='left'||m.id==='pedgreen'?!s.busy:m.id==='flashyellow'?!!s.slowed:s.stopped)&&
       (!['posted','green','red','walk','order','bus','rail'].includes(m.id)||!s.busy)
     if(m.id==='order')s.checks[0]=s.stopped
     if(d<-.036&&before>=-.05){
       s.crossed=true
+      if(!s.busy&&m.control!=='stop'&&m.control!=='yield'&&(m.control!=='light'||s.light===2||s.light===1))s.checks[1]=true
+      if(m.id==='flashyellow'&&!s.slowed)warn(s,'caution','Approach with caution','A flashing yellow requires caution. This exercise asks you to slow to 15 mph or less before entering.')
       if(m.turn&&(c.signal!==m.turn||s.signalAge<.35))warn(s,'signal','Missing or late turn signal',`Signal ${m.turn===1?'right with E':'left with Q'} before you turn and keep it on while approaching.`)
-      if((m.control==='stop'||m.control==='light'&&s.light===0)&&!s.stopped)
+      if((m.control==='stop'||m.control==='light'&&(s.light===0||s.light===-1))&&!s.stopped)
         warn(s,'stop','You rolled past the line','Come to a complete stop before the white line, even on an empty road. Watch your front bumper.')
       if(m.id==='yield'&&!s.slowed)warn(s,'yield-speed','Slow down at YIELD','Reduce to a safe speed and prepare to stop. This exercise targets 12 mph or slower.')
       if(s.busy){
         const [title,reason]={
+          pedgreen:['Yield even on green','A pedestrian is crossing the street you are entering. Check the crosswalk and wait until the person has safely cleared your path.'],
+          brakes:['Yield to the car ahead','Stop behind the car. After the car moves, make your own stop at the line.'],
           bus:['School bus violation','Stop in both directions on this undivided street. Wait for the red lights to turn off, the arm to fold in and children to clear.'],
           rail:['Gate is down','Stay 15–50 ft from the closest rail until signals stop flashing, the barrier is fully raised and all tracks are clear.'],
           walk:['Pedestrian in the crosswalk','Stop and remain stopped for the pedestrian. Watch for someone entering from either side.'],
@@ -215,7 +247,7 @@ export function updateCity(s,keys,dt,guided=true){
           red:['Yield before turning','A red light requires a full stop. A right turn is optional, and only after yielding to everyone already moving through.'],
           yield:['You failed to yield','Even without a STOP sign, you must let closely approaching traffic go first.']
         }[m.id]||['Wait until clear',m.note]
-        warn(s,'yield',title,reason,['bus','rail','walk'].includes(m.id))
+        warn(s,'yield',title,reason,['bus','rail','walk','pedgreen'].includes(m.id))
       }
       if(!s.errors.length)praise(s,'Clear to proceed',m.turn?'Follow the arrows through the turn.':'Continue straight in your lane.')
     }
@@ -227,7 +259,26 @@ export function updateCity(s,keys,dt,guided=true){
   }
   if(m.turn&&dz< -6.5||!m.turn&&Math.abs(dx)>5.45||m.turn&&dx*m.turn< -5.4)warn(s,'direction','Missed the route',m.turn?'Signal, slow and steer in the direction of the route arrow.':'Continue straight through the intersection.',true)
   if(!s.impact&&(m.turn?dx*m.turn>17:dz<(m.id==='bus'?13:-13))){
-    s.checks[2]=true;s.done=true;s.passed=!s.errors.length
+    s.checks[2]=true;s.done=true;s.passed=!s.errors.length&&s.checks.every(Boolean)
   }
 }
 export const move=lesson('move','Move Over','freeway',['Spot the stopped patrol car','Move left when safe','Pass with a clear buffer'], 'For a stopped emergency vehicle with flashing lights, move one lane away if safe. If a lane change is unsafe or impossible, slow below the speed limit and be ready to stop.',0,-280,{start:0,highway:true,move:true,sign:'slower'})
+export const circle=lesson('circle','Roundabouts','circle',['Yield to traffic from the left','Pass the first exit','Signal right and take exit 2'],
+  'Yield before entering. Go right into the circle and travel counterclockwise, keeping the island on your left. After the first exit, signal right for Peachtree St and steer right to leave.',0,0,{start:76,circle:true,sign:'roundabout'})
+export const advanced=[
+  lesson('pedgreen','Turning on green','light',[signal,'Yield to the person crossing',right],
+    'A circular green does not give you priority over a pedestrian in your path. Come to a stop, stay stopped until the pedestrian clears your lane, and look for anyone else entering.',100,100,{turn:1,sign:'walkSignal'}),
+  lesson('flashred','Flashing red','light',['Identify a flashing red',stops,through],
+    'A flashing red is a stop signal. Stop completely, yield to cross traffic and proceed when safe. Drivers facing flashing yellow may continue cautiously.',0,0,{sign:'redFlash',flash:0}),
+  lesson('flashyellow','Flashing yellow','light',['Identify a flashing yellow','Slow and check for conflicts',through],
+    'A flashing yellow means proceed with caution. Slow down and check both ways. You do not have to stop if it is safe to proceed.',100,0,{sign:'yellowFlash',flash:1}),
+  lesson('blackout','Signal outage','light',['Identify the dark signal',stops,through],
+    'With the signals out in all directions, treat the junction as a four-way stop unless an officer directs you otherwise. Yield to pedestrians and wait your turn.',0,100,{sign:'darkSignal',flash:-1}),
+  lesson('night','Night driving','stop',['L · Switch on low beams',stops,through],
+    'Use headlights from half an hour after sunset until half an hour before sunrise, in rain and when visibility is limited. Dim high beams within 500 ft of approaching traffic or 200 ft behind another vehicle.',100,0,{start:61,weather:'night',sign:'stopAhead'}),
+  lesson('fog','Driving in fog','stop',['L · Switch on low beams','Slow down and stop at the line',through],
+    'High beams reflect off fog and make it harder to see. Use low beams and reduce speed until you can stop within the distance you can see. Leave extra space.',0,100,{start:64,weather:'fog',sign:'stop'}),
+  lesson('brakes','Sudden braking','stop',['Leave a safe following gap','Stop behind the car, then at the line',through],
+    'Watch the vehicle ahead and what is happening beyond it. Leave room to stop if it brakes suddenly. This lesson uses a three-second cushion before braking. Each driver must stop separately at the line.',0,0,{start:78,sign:'stopAhead'})
+]
+export const course=[...lessons,highway,move,circle,...advanced]

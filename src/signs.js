@@ -63,6 +63,63 @@ const travel = (x,y=86) => group(`translate(${x} ${y})`,rect(-9,-17,18,34,'#68cd
   +path('M-7 -7Q0 -10 7 -7L6 -2H-6ZM-6 8H6L7 12H-7Z','#21354a') + rect(-7,-16,4,2,W)+rect(3,-16,4,2,W)
   +rect(-7,14,4,2,lensRed)+rect(3,14,4,2,lensRed)+path('M-8 -23L0 -34L8 -23Z',W))
 
+// Additional DDS examples, including the grouped illustrations in the web
+// manual. All numbers and symbols are drawn here, with no external bitmaps.
+const hand = path('M33 75L25 53Q24 47 30 49L37 58V36Q39 30 43 36V50H45V30Q48 24 51 30V50H53V33Q56 27 59 33V51H61V39Q64 33 67 39V73L62 86H39Z',O)
+const pedestrianPlate = text=>rect(3,18,114,84,ink,6,W,2)+text
+const hybrid = rect(16,17,88,45,ink,8)+rect(38,54,44,48,ink,8)
+const grey='#3e4046'
+const hybridYellow = hybrid+circle(39,39,15,grey)+circle(81,39,15,grey)
+const circleArrows = [0,120,240].map(a=>group(`rotate(${a} 60 60)`,line('M88 61A28 28 0 0 0 66 33',7)+path('M73 24L51 33L71 43Z'))).join('')
+const besideSpeed = body=>group('translate(21 0) scale(.65)',warning(body))
+  +group('translate(24 61) scale(.6)',panel(label('25',63,49,60)+label('MPH',86,21,54),89,71,Y))
+const service = (symbol,left=false)=>group('translate(17 -1) scale(.72)',panel(symbol,116,116,blue,W))
+  +group('translate(26 67) scale(.57)',panel(group(`${left?'rotate(180 60 60) ':''}translate(6 17) scale(.9 .72)`,arrow(W)),116,58,blue,W))
+const smallInterstate = no=>path(shield,W,ink,1)+path('M60 11Q36 20 19 12Q14 23 12 36H108Q106 23 101 12Q84 20 60 11Z',R)
+  +path('M11 40Q5 88 60 112Q115 88 109 40Z',blue)+label('INTERSTATE',31,13,79,W)+label(no,85,52,58,W)
+const toRoute = group('translate(35 -15) scale(.42)',panel(label('TO',75,42,68),96,62))
+  +group('translate(21 25) scale(.65)',smallInterstate('20'))
+const compass = (east)=>panel(label(east?'EAST':'WEST',44,17,41,W,75)
+  +label(east?'Roswell':'Marietta',73,21,90,W)
+  +group('translate(43 69) scale(.31)'+(east?'':' rotate(180 60 60)'),arrow(W))
+  +group('translate(12 22) scale(.26)',gaRoute+label('120',75,53,58,ink,58)),117,94,guideGreen,W)
+const passSign = word=>panel(rect(7,14,41,17,Y)+label('LEFT',27,14,33,ink,27)+label('EXPRESS',49,19,92,W)
+  +label('LANES',66,19,70,W)+rect(9,71,102,20,ink)+label(word,87,16,86,word==='CLOSED'?amber:W)
+  +label('PEACH PASS ONLY',103,11,93,W),117,103,guideGreen,W)
+const stripes = rect(4,66,112,14,W,1,ink,.6)+[11,34,57,80,103].map(x=>path(`M${x} 66h10l-7 14h-10Z`,O)).join('')
+const streetWork = body=>warning(body,O)
+const workTaper = line('M44 34V86M79 83V69L62 50V25',6)+line('M61 68V78M61 82V89',3)
+const aheadFlasher = (x,y,c)=>circle(x,y,6.3,c,ink,1.2)
+  +line(`M${x-8} ${y-8}l-4 -4M${x} ${y-11}v-5M${x+8} ${y-8}l4 -4`,2.5,c)
+const bus = c=>rect(33,81,13,22,ink,2)+rect(93,81,13,22,ink,2)
+  +rect(30,24,79,68,'#ffa900',7,ink,2)+rect(33,42,73,20,ink,1)
+  +rect(57,41,25,45,'#ffa900',1,ink,1.3)+rect(60,44,19,16,ink,1)
+  +label('SCHOOL BUS',36,7,38,ink,69)+rect(30,84,79,6,ink,1)
+  +aheadFlasher(39,33,c)+aheadFlasher(100,33,c)+circle(39,73,5,R)+circle(100,73,5,R)
+const rearCar = (c='#619acf')=>rect(40,72,13,22,ink,3)+rect(92,72,13,22,ink,3)
+  +path('M36 82V60L43 36Q44 31 51 31H94Q101 31 102 36L109 60V82Z',c,ink,1.4)
+  +path('M44 57L49 36H96L101 57Z','#31495c')+rect(62,65,21,10,W,2,ink,.8)+rect(37,61,16,8,R,2)+rect(93,61,16,8,R,2)
+const arm = d=>line(d,10,ink)+line(d,6,'#e9a96a')
+const driverArm = d=>rearCar()+arm('M43 55H22'+d)
+const rider = rect(55,74,10,37,ink,3)+circle(60,28,11,ink)+path('M49 41H71L73 74H47Z','#2769a7',ink,1)
+  +line('M53 72L46 84L50 98M67 72L74 84L70 98',7,ink)+rect(50,65,20,6,W)
+const turnRightOnly=group('translate(120 0) scale(-1 1) translate(6 -9) scale(.93)',turnLane)+label('ONLY',102,21,57)
+const trafficCircle=(multi=false)=>{
+  const curb='#e3e2db', laneColor='#50545d'
+  return rect(1,1,118,118,'#87b887',6)+rect(33,2,54,116,laneColor)+rect(2,33,116,54,laneColor)
+    +circle(60,60,47,laneColor,curb,2)+circle(60,60,multi?20:27,'#87b887',curb,2)
+    +(multi?'<circle cx="60" cy="60" r="33" fill="none" stroke="white" stroke-dasharray="6 4" stroke-width="1.6"/>':'')
+    +[0,90,180,270].map(a=>group(`rotate(${a} 60 60)`,
+      line('M60 107V118',3,Y)+line('M97 61Q98 49 91 41',3,W)+path('M99 42L87 36L89 50Z',W)
+      +[39,45,51,69,75,81].map(x=>rect(x,109,3,6,W)).join(''))).join('')
+    +group('translate(85 86) scale(.26)',yieldSign)
+    +group('translate(34 49) scale(.49)',travel(77,87))
+}
+const diamondMark=path('M35 51L44 74L35 97L26 74Z','none',W,3.1)
+const divider = rect(3,3,114,114,'#50545d',8)+rect(55,3,10,114,'#75a774')+line('M50 3V117M70 3V117',2.4,Y)
+  +line('M9 4V116M111 4V116',2,W)+dash(30,W)+dash(90,W)
+const smallCar=(x,y,heading=0)=>group(`translate(${x} ${y}) rotate(${heading}) scale(.54)`,travel(0,0))
+
 const drawings = {
   stop,
   allWay: panel(label('ALL WAY',72,34,97,W),117,55,R,W),
@@ -85,7 +142,7 @@ const drawings = {
     + group('translate(41 54) scale(.317)',path(octagon,R,ink,6))),
   signalAhead: warning(rect(46,24,28,72,ink,3)+circle(60,38,8.5,'#ff241c')+circle(60,60,8.5,Y)+circle(60,82,8.5,'#00bf69')),
   roadWork: warning(label('ROAD',49,16,40)+label('WORK',66,16,45)+label('AHEAD',83,16,50),O),
-  roundabout: warning([0,120,240].map(a=>group(`rotate(${a} 60 60)`,line('M88 61A28 28 0 0 0 66 33',7)+path('M73 24L51 33L71 43Z'))).join('')),
+  roundabout: warning(circleArrows),
   wrongWay: panel(label('WRONG',55,24,98,W)+label('WAY',83,24,52,W),117,76,R,W),
   noUturn: ban(line('M79 87V49A19 19 0 0 0 41 49V72',11)+path('M23 65L41 93L59 65Z')),
   noRight: ban(rightTurn),
@@ -103,7 +160,7 @@ const drawings = {
   reverseTurn: warning(line('M45 90V62H74V42',9)+path('M61 45L74 25L87 45Z')),
   winding: warning(line('M60 94Q60 88 47 79Q37 71 61 65T72 48T60 34',9)+path('M45 40L60 16L76 40Z')),
   curveLeft: warning(group('translate(120 0) scale(-1 1)',curve)),
-  advisory: group('translate(21 0) scale(.65)',warning(curve))+group('translate(24 61) scale(.6)',panel(label('25',63,49,60)+label('MPH',86,21,54),89,71,Y)),
+  advisory: besideSpeed(curve),
   chevron: panel(path('M29 9H51L96 60L51 111H29L72 60Z'),89,117,Y),
   sideRoad: warning(line('M53 27V93M53 59H87',13)),
   angledRoad: warning(line('M52 27V93M52 52L82 82',12)),
@@ -121,7 +178,7 @@ const drawings = {
   slippery: warning(path('M34 53L39 38H76L81 53V69H34Z')+path('M41 49L44 41H72L75 49Z',Y)+circle(42,59,3,Y)+circle(73,59,3,Y)
     +rect(36,67,8,6,ink,1)+rect(71,67,8,6,ink,1)+line('M40 73Q72 76 58 82Q53 84 54 88M75 73Q86 78 76 81T66 93',3)),
   yieldAhead: warning(ahead+group('translate(36 49) scale(.4)',yieldSign)),
-  laneEnds: warning(line('M44 34V86M79 83V69L62 50V25',6)+line('M61 68V78M61 82V89',3)),
+  laneEnds: warning(workTaper),
   addedLane: warning(path('M39 86V48H31L43 31L55 48H47V86ZM66 48H58L70 31L82 48H74V57Q74 65 85 69V77Q66 72 66 59Z')),
   noPassing: path('M4 15L116 60L4 105Z',Y,ink,1)+path('M8 21L106 60L8 99Z','none',ink,2)
     +label('NO',51,14,19,ink,36)+label('PASSING',65,15,50,ink,44)+label('ZONE',79,14,29,ink,35),
@@ -134,12 +191,11 @@ const drawings = {
   detour: panel(label('DETOUR',54,23,94)+group('translate(29 33) scale(.65)',arrow()),117,74,O),
   slowMoving: path('M4 99L55 11Q60 3 65 11L116 99Q120 106 112 106H8Q0 106 4 99Z',R,ink,.6)
     +path('M25 92L60 31L95 92Z','#ff8420'),
-  interstate: path(shield,W,ink,1)+path('M60 11Q36 20 19 12Q14 23 12 36H108Q106 23 101 12Q84 20 60 11Z',R)
-    +path('M11 40Q5 88 60 112Q115 88 109 40Z',blue)+label('INTERSTATE',31,13,79,W)+label('75',85,52,58,W),
+  interstate: smallInterstate('75'),
   usRoute: usRoute+label('41',79,61,62),
   stateRoute: gaRoute+label('38',78,55,53,ink,57),
   junction: group('translate(27 -8) scale(.55)',panel(label('JCT',74,42,85),116,69))
-    +group('translate(0 43) scale(.5)',usRoute+label('41',79,61,62))
+    +group('translate(0 43) scale(.5)',usRoute+label('47',79,61,62))
     +group('translate(60 43) scale(.5)',gaRoute+label('38',78,55,53,ink,57)),
   milepost: panel(label('MILE',29,17,46,W)+label('4',67,39,24,W)+label('4',101,39,24,W),62,117,guideGreen,W),
   exit: panel(label('EXIT',49,22,47,W,36)+label('44',49,30,37,W,84)+group('translate(31 46) scale(.52) rotate(-45 60 60)',arrow(W)),117,93,guideGreen,W),
@@ -160,11 +216,11 @@ const drawings = {
   yellowLaneFlash: group('translate(20 20) scale(.6667)',xSignal(amber)) + shine(60,60,23,amber),
   greenLane: lane + path('M54 21H66V73L88 51L97 60L60 98L23 60L32 51L54 73Z',green),
   walkSignal: lane + group('translate(133 -18) scale(-1.23 1.23)',walk.replaceAll(ink,W)),
-  handSignal: lane + path('M33 75L25 53Q24 47 30 49L37 58V36Q39 30 43 36V50H45V30Q48 24 51 30V50H53V33Q56 27 59 33V51H61V39Q64 33 67 39V73L62 86H39Z',O)
+  handSignal: lane + hand
     +label('5',78,50,28,O,86),
-  beacon: rect(16,17,88,45,ink,8)+rect(38,54,44,48,ink,8)
+  beacon: hybrid
     +circle(39,39,15,lensRed)+circle(81,39,15,lensRed)+circle(60,79,15,'#373a45'),
-  beaconFlash: rect(16,17,88,45,ink,8)+rect(38,54,44,48,ink,8)
+  beaconFlash: hybrid
     +circle(39,39,15,lensRed)+circle(81,39,15,'#482426')+circle(60,79,15,'#373a45')+line('M11 29L4 24M11 39H3M11 49L4 54M32 11L29 4M46 11L50 4',4,lensRed),
   solidYellow: road + dash(56) + line('M64 3V117',3.3,Y) + travel(85),
   brokenYellow: road + dash(64) + line('M56 3V117',3.3,Y) + travel(85),
@@ -182,6 +238,115 @@ const drawings = {
     +group('translate(76.2 51) scale(.28 .43)',bike.replaceAll(ink,W))+path('M90 61V43H85L93 31L101 43H96V61Z',W),
   railMarking: road+line('M15 20H105M15 100H105M41 26L79 94M41 94L79 26',5,W)
     +label('R',71,30,20,W,32)+label('R',71,30,20,W,88),
+
+  // Shapes, colors and reference examples
+  octagon: path(octagon,R,W,2),
+  triangle: path(triangle,R,W,1.8)+path('M21 29H99L60 96Z',W),
+  diamond: warning(''),
+  yellowCircle: circle(60,60,57,Y,ink,1)+circle(60,60,52,Y,ink,2),
+  yellowSchool: school.replaceAll(F,Y),
+  noPavement: panel(label('NO',29,21,26)+label('PARKING',53,20,72)+label('ON',78,20,28)+label('PAVEMENT',100,19,74)),
+  throughTraffic: panel(label('THRU',54,22,63,W)+label('TRAFFIC',77,22,84,W),117,73,guideGreen,W),
+  verticalOneWay: panel(label('ONE',39,28,57)+label('WAY',68,28,62)+group('translate(13 57) scale(.79 .56)',arrow())),
+  noRightRed: panel(label('NO RIGHT',30,20,69)+label('TURN',54,21,46)+label('ON RED',78,21,62)+label('AFTER STOP',102,17,73)),
+  noPass: panel(label('DO',37,27,36)+label('NOT',69,27,52)+label('PASS',101,27,64)),
+  pedBars: warning(group('translate(7 -1) scale(.9)',walk)+line('M33 75H45M64 75H87M46 87H74',3)),
+  roundSpeed: besideSpeed(circleArrows),
+  sharpLeftSpeed: besideSpeed(group('translate(113 9) scale(-.85 .85)',rightTurn)),
+  toInterstate: toRoute,
+  eastGuide: compass(true),
+  westGuide: compass(false),
+  distanceGuide: panel(label('Decatur',52,18,65,W,45)+label('4',52,18,12,W,98)+label('Atlanta',77,18,61,W,43)+label('12',77,18,21,W,94),117,75,guideGreen,W),
+  bikeWay: panel(group('translate(15 -5) scale(.75)',bike.replaceAll(ink,W))+label('BIKE ROUTE',77,17,91,W)+group('translate(32 66) scale(.47)',arrow(W)),117,109,guideGreen,W),
+  parkArrow: panel(label('PARKING',57,22,94,guideGreen)+group('translate(37 50) scale(.4)',arrow(guideGreen)),117,70,W,guideGreen),
+  services: panel(label('FOOD  •  PHONE',31,14,92,W)+label('GAS  •  LODGING',48,14,94,W)
+    +label('HOSPITAL',65,14,65,W)+label('CAMPING',82,14,60,W)+label('NEXT RIGHT',103,16,88,W),117,109,blue,W),
+  camping: service(path('M14 94L64 20L70 24L25 94ZM94 94L49 24L55 20L106 94Z',W)+path('M34 94L60 50L86 94Z',W),true),
+  picnic: service(line('M27 41H93M16 60H104M45 42L27 91M75 42L93 91',9,W)),
+  hospitalLeft: service(label('H',91,94,68,W),true),
+  expressOpen: passSign('ENTRANCE'),
+  expressClosed: passSign('CLOSED'),
+
+  // Construction and maintenance signs and signals
+  detourAhead: streetWork(label('DETOUR',58,17,64)+label('1000 FT',77,17,55)),
+  workLength: panel(label('ROAD',42,18,48)+label('CONSTRUCTION',65,19,96)+label('5 MILES',88,19,62),117,90,O),
+  workAhead: streetWork(label('ROAD',49,16,37)+label('CONSTRUCTION',65,15,86)+label('1500 FT',81,15,49)),
+  flaggerDistance: streetWork(label('FLAGMAN',58,18,74)+label('500 FT',77,17,51)),
+  workLane: streetWork(workTaper),
+  fines: panel(rect(20,6,80,21,O)+label('WORK ZONE',21,15,72)+label('SPEEDING',45,17,65)
+    +label('FINES',64,17,45)+label('INCREASED',82,17,70)+label('MINIMUM FINE',96,12,68)+label('$100',111,17,37)),
+  barricade: rect(11,37,8,78,grey)+rect(101,37,8,78,grey)+stripes+group('translate(0 22)',stripes)
+    +group('translate(22 -5) scale(.63)',panel(label('ROAD',55,31,78)+label('CLOSED',87,30,96),117,85))
+    +group('translate(33 43) scale(.45)',panel(label('DETOUR',54,23,94)+group('translate(29 33) scale(.65)',arrow()),117,74,O)),
+  drum: rect(21,102,78,10,ink,2)+path('M27 102L33 16H87L93 102Z',O,ink,1)+path('M31 34H89L90 50H30ZM29 69H91L92 85H28Z',W),
+  mergeBoard: rect(54,78,12,36,grey)+rect(3,23,114,63,ink,4,W,1.5)
+    +[[19,54],[35,54],[51,54],[67,54],[83,54],[99,54],[31,43],[43,32],[31,65],[43,76]]
+      .map(([x,y])=>circle(x,y,4.6,amber)).join(''),
+  slowPaddle: rect(56,54,8,62,grey)+group('translate(17 2) scale(.72)',path(octagon,O,ink,2)+group('translate(4 4) scale(.93)',path(octagon,'none',ink,3))+label('SLOW',73,35,94)),
+  stopPaddle: rect(56,54,8,62,grey)+group('translate(17 2) scale(.72)',stop),
+
+  // Signals, pedestrian controls and hybrid beacons
+  greenStraight: housing + group('rotate(90 60 95)',arrowLens(green,95)),
+  yellowRight: housing + group('rotate(180 60 60)',arrowLens(amber,60)),
+  rightOnly: panel(turnRightOnly),
+  walkWord: pedestrianPlate(label('WALK',73,36,96,W)),
+  waitHand: lane+group('translate(12 0)',hand),
+  waitWord: pedestrianPlate(label('DON’T',56,31,88,O)+label('WALK',86,31,82,O)),
+  flashWord: group('translate(17 17) scale(.72)',pedestrianPlate(label('DON’T',56,31,88,lensRed)+label('WALK',86,31,82,lensRed)))+shine(60,60,23,lensRed),
+  pushButton: panel(label('PUSH BUTTON',28,15,73)+label('TO CROSS',45,15,57)+group('translate(37 34) scale(.38)',arrow())
+    +circle(60,87,17,grey,ink,2)+circle(60,87,12,'#c4c8cc',W,2)),
+  beaconDark: hybridYellow+circle(60,79,15,grey),
+  beaconYellowFlash: hybridYellow+circle(60,79,15,amber)+shine(60,79,15,amber),
+  beaconYellow: hybridYellow+circle(60,79,15,amber),
+
+  // Markings and junctions
+  crosswalkLines: asphalt+line('M3 38H117M3 67H117',4,W)+smallCar(81,97)
+    +group('translate(0 23) scale(.5)',walk.replaceAll(ink,W)),
+  unmarkedWalk: asphalt+[[0,0],[86,0],[0,84],[86,84]].map(([x,y])=>rect(x,y,34,36,'#d9d5cb')+rect(x===0?0:96,y===0?0:94,24,26,'#8fb279')).join('')
+    +line('M58 0V36M58 84V120M0 58H34M86 58H120',2,Y)+smallCar(74,103)+group('translate(45 58) scale(.37)',walk.replaceAll(ink,W)),
+  stopBar: asphalt+line('M60 48V117',2.6,Y)+line('M61 53H114',5,W)+smallCar(85,88),
+  brokenCenter: road+dash(60)+travel(84)+group('rotate(180 60 60)',travel(84)),
+  edgeWhite: asphalt+line('M92 3V117',4,W)+dash(19,W)+travel(56),
+  medianLeft: divider+smallCar(79,91)+smallCar(39,29,180),
+  fourLane: road+line('M57 3V117M63 3V117',3,Y)+dash(35,W)+dash(85,W)+smallCar(96,82)+smallCar(24,32,180),
+  bikeTurn: asphalt+line('M10 3V117M54 3V117M74 3V117M110 3V117',2.4,W)+smallCar(92,94)
+    +group('translate(108 9) scale(-.31 .55)',turnLane.replaceAll(ink,W))
+    +group('translate(51 43) scale(.215 .43)',bike.replaceAll(ink,W))+path('M62 50V33H58L64 22L70 33H66V50Z',W),
+  roundSingle: trafficCircle(false),
+  roundMulti: trafficCircle(true),
+  gore: asphalt + path('M12 117V3H69V117Z','#656974')+line('M11 4V116M65 4V116M65 24L110 116',3,W)
+    +line('M68 51L77 62M68 70L88 93M68 90L89 115',3,W)+smallCar(43,86),
+  hovEntry: road+diamondMark+dash(60,W)+smallCar(83,79),
+  hovSolid: road+diamondMark+line('M57 3V117M64 3V117',3,W)+smallCar(83,79),
+  hovHours: panel(rect(19,5,82,26,ink)+path('M60 7L76 18L60 29L44 18Z','none',W,2.3)
+    +label('HOV 2+',53,24,68)+label('ONLY',74,21,49)+label('6–9 AM',91,17,57)+label('MON–FRI',107,15,63)),
+  diverging: rect(2,2,116,116,'#8bb281',6)+line('M1 50H119M1 70H119',16,grey)+line('M1 50H119M1 70H119',1.2,W)
+    +line('M44 119V98L76 78V42L44 22V1M76 119V98L44 78V42L76 22V1',20,'#545968')
+    +line('M76 119V98L44 78V42L76 22V1',1.6,W)+path('M38 58L44 46L50 58ZM70 63L76 75L82 63Z',W)+smallCar(76,106),
+
+  // Vehicle, cyclist and railroad signals
+  driverLeft: driverArm('H5'),
+  driverRight: driverArm('V23'),
+  driverStop: driverArm('V87'),
+  riderLeft: rider+arm('M50 47H10'),
+  riderRight: rider+arm('M50 47H25V18'),
+  riderAlt: rider+arm('M70 47H110'),
+  riderStop: rider+arm('M50 47H25V76'),
+  bikeClearance: panel(rect(6,9,108,24,Y)+label('STATE LAW',26,17,83)+label('3 FEET',65,34,85)+label('MINIMUM',85,19,79)
+    +label('PASSING BIKES',102,13,89),116,110),
+  amberBus: bus(amber),
+  redBus: bus(lensRed)+group('translate(2 45) scale(.26)',stop),
+  emergencyShoulder: group('translate(-4 0) scale(.94)',rearCar(W)+rect(53,24,39,7,ink)+aheadFlasher(60,26,'#0b59fc')+aheadFlasher(86,26,lensRed))
+    +line('M20 15V100',3,W),
+  hazards: rearCar()+aheadFlasher(44,65,amber)+aheadFlasher(101,65,amber),
+  brakeLights: rearCar()+rect(37,61,16,8,lensRed,2)+rect(93,61,16,8,lensRed,2)+rect(61,52,23,4,lensRed),
+  signalLeft: rearCar()+aheadFlasher(44,65,amber),
+  threeTracks: group('translate(6 -12) scale(.9)',crossbuck)+group('translate(18 56) scale(.7)',panel(label('3',63,27,17)+label('TRACKS',82,18,75),96,60)),
+  gateDown: rect(23,12,6,101,grey)+rect(5,25,43,18,ink,5)+circle(16,34,6,lensRed)+circle(37,34,6,'#663131')
+    +rect(13,53,26,24,grey,4)+rect(24,60,91,9,W,1,ink,1)+[33,55,77,99].map(x=>path(`M${x} 60h11l-5 9h-11Z`,R)).join('')
+    +[43,72,105].map(x=>circle(x,56,4,lensRed,ink,1)).join(''),
+  railHelp: panel(label('REPORT PROBLEM',30,15,95,W)+label('OR EMERGENCY',45,15,88,W)
+    +label('1-800-555-01XX',64,17,92,W)+label('X-ING   123 456 A',83,15,93,W)+label('RAILROAD',100,12,57,W),117,103,blue,W),
 }
 
 export function signSVG(id) {
@@ -261,7 +426,7 @@ const questions = [
 
   ['school','School area','You can see only the five-sided outline of the sign ahead. What should you anticipate?',
     ['A railroad crossing','A school zone or school crossing','A yield-controlled junction'],1,
-    'A pentagon warns of a school area. Look for children, crossing guards and a separate posted school-speed limit.'],
+    'The pentagon warns of a school area. DDS describes advance placement 150–700 feet before the school or crossing. Look for children and separate speed signs.'],
   ['pedestrian','Pedestrian crossing','A vehicle in the next lane stops for someone crossing here. You cannot see the person. What should you do?',
     ['Pass slowly if your lane looks clear','Proceed after sounding the horn','Stop behind the crosswalk and do not pass'],2,
     'The stopped vehicle may hide a pedestrian. Never overtake a vehicle stopped for someone crossing at a crosswalk.'],
@@ -495,6 +660,251 @@ const questions = [
   ['railMarking','Railroad pavement marking','Beyond this pavement warning, red railroad lights start flashing. How far before the nearest rail must you stop?',
     ['At least 15 feet and no more than 50 feet','At least 5 feet and no more than 10 feet','At least 75 feet and no more than 100 feet'],0,
     'The X and two R letters warn of tracks. Stop 15 to 50 feet from the nearest rail when the warning activates. Wait until signals stop, gates rise and all tracks are clear.','s5'],
+
+  ['octagon','Octagon','A sign is too dirty to read. What can you tell from its eight sides?',
+    ['You must make a full stop','Stop only for crossing traffic','Expect a lower speed limit'],0,
+    'Recognize a stop sign by its outline. Look for the stop line or near crosswalk before you reach the sign.'],
+  ['triangle','Inverted triangle','You recognize this outline at the mouth of a ramp. Which rule applies?',
+    ['Stop even if the highway is empty','Give priority to conflicting traffic','You have priority over merging traffic'],1,
+    'The downward triangle means yield. Reduce speed to suit conditions and stop if needed to give way.'],
+  ['diamond','Yellow diamond','You see this sign from too far away to read the symbol. What does its shape and color tell you?',
+    ['A state route starts here','Roadside services are available','Watch for a hazard or a change ahead'],2,
+    'Yellow diamonds warn you. Start looking for what might change in the roadway or traffic pattern.'],
+  ['yellowCircle','Round warning','Even with the lettering obscured, this round yellow sign tells you to prepare for what?',
+    ['A roundabout','A railroad crossing','A school crossing'],1,
+    'The round railroad warning appears before the tracks. Slow down, look and listen in both directions.'],
+  ['yellowSchool','Yellow school sign','Does a yellow background change the meaning of this pentagon compared with a fluorescent yellow-green one?',
+    ['Yes, yellow means an ordinary pedestrian crossing','No, both warn of school activity','Yes, yellow is a playground marker only'],1,
+    'Both colors can warn of a school area or crossing. Look for children and check separate speed restrictions.'],
+  ['noPavement','No parking on pavement','A tall white rectangular sign carries this instruction. How should you classify it?',
+    ['A suggested parking location','An advance warning about the road surface','A regulation you must obey'],2,
+    'Vertical white rectangles commonly regulate conduct. Leave the paved road clear and find a legal parking place.'],
+  ['throughTraffic','Through traffic','What is the usual job of a wide green sign like this one?',
+    ['Help you follow a route','Warn of a construction hazard','Set a new speed limit'],0,
+    'Green horizontal rectangles commonly guide traffic. Look for arrows and lane markings directing you along the route.'],
+  ['verticalOneWay','Direction of travel','You want to turn left onto the street identified by this sign. Can you?',
+    ['Yes, after a stop','No, traffic there moves right only','Yes, if you use the closest lane'],1,
+    'Read the arrow on a one-way sign in either rectangular format. Enter only in the permitted direction.'],
+  ['noRightRed','No right turn on red','The lane is clear and you have come to a full stop. Which action follows this sign?',
+    ['Right turn after a second stop','Wait for a signal permitting the turn','Right turn if a driver behind signals'],1,
+    'The prohibition continues after you stop. The words AFTER STOP do not give permission to turn.'],
+  ['noPass','Do not pass','You can see a long open stretch beyond this white sign. May you overtake an ordinary moving car here?',
+    ['No, this is a passing restriction','Yes, if no opposing vehicle is visible','Yes, after signaling for five seconds'],0,
+    'Obey the posted restriction even when the road looks clear. A yellow pennant may also mark the start of a no-passing area.','s5'],
+  ['speed55','Speed limit 55','You pass this sign on a two-lane road and plan to overtake another car. How fast may you go in ideal conditions?',
+    ['No more than 55 mph','60 mph during the pass','The speed of the fastest nearby car'],0,
+    'This number is the legal maximum in good conditions. A pass must fit within the speed limit.'],
+  ['pedBars','Crosswalk warning','What should you watch for where this sign appears?',
+    ['A school bus turning lane','People crossing the roadway','Workers directing a detour'],1,
+    'Scan both sides. Stop and stay stopped for people in the crosswalk on your half or approaching within one lane of it.'],
+  ['roundSpeed','Roundabout advisory','What does this combination tell you before reaching the circle?',
+    ['You have priority if traveling at 25 mph','Enter at a minimum of 25 mph','Expect a roundabout and slow to the advised speed or below'],2,
+    'Slow in advance, stop for pedestrians and yield to traffic already circulating. The plaque gives a recommended speed.'],
+  ['sharpLeftSpeed','Sharp left advisory','Which hazard does the yellow 25 MPH plaque refer to?',
+    ['A mandatory change into the left lane','A sharp left turn in the road','A left exit in 25 miles'],1,
+    'The angular arrow shows a sharp bend. Reduce speed before it and keep right of the centerline through the turn.'],
+  ['toInterstate','To an interstate','What does TO above this shield add to its meaning?',
+    ['This route leads toward I-20','You are already on I-20','The next exit is 20 miles away'],0,
+    'The plaque identifies a route leading to the numbered highway. Follow the next directional signs to reach the entrance.'],
+  ['eastGuide','Eastbound route','You need Georgia 120 east toward Roswell. What information does this sign provide?',
+    ['Follow the right arrow for that route','Continue straight for 120 miles','Turn right onto Interstate 120'],0,
+    'The state outline names the route, EAST gives its direction and Roswell is the destination shown. Use the arrow to plan your turn.'],
+  ['westGuide','Westbound route','Which direction along Georgia 120 does this sign point you toward?',
+    ['East toward Marietta','South to mile marker 120','West toward Marietta'],2,
+    'The arrow shows the immediate turn. The compass word tells you which direction along the numbered road you will be following.'],
+  ['distanceGuide','Destination distances','What does 12 indicate next to Atlanta?',
+    ['The remaining distance in miles','A state highway number','An exit number'],0,
+    'Numbers beside place names on this type of guide sign give distances. A route number normally appears in a route marker.'],
+  ['bikeWay','Bicycle route direction','What does the arrow below the bicycle symbol indicate?',
+    ['Bicycles are forbidden beyond this junction','Drivers must pull right to let bicycles pass','The designated bicycle route continues to the right'],2,
+    'The green panel gives route directions. Look for cyclists approaching or making the turn.'],
+  ['parkArrow','Parking direction','How should you use this green-on-white sign?',
+    ['Look to the right for public parking','Park on the right shoulder here','Follow a passing lane on the right'],0,
+    'The arrow leads to a parking area. Check the rules at the space itself before leaving the vehicle.'],
+  ['services','Services at next right','What does the blue background tell you about this list?',
+    ['These facilities are closed','These are official highway destinations only','These services are accessible at the indicated turn'],2,
+    'Blue panels point to motorist services such as fuel, food, lodging, medical care, telephones or camping.'],
+  ['camping','Campground','Which service lies in the direction of this arrow?',
+    ['A highway maintenance depot to the left','A picnic area to the right','A campground to the left'],2,
+    'The tent symbol identifies camping. Read the arrow beneath it to plan your turn.'],
+  ['picnic','Picnic area','Where does this symbol direct you?',
+    ['A picnic area on the right','A campground on the left','A bridge crossing straight ahead'],0,
+    'A picnic table marks a place to stop for a picnic. This arrow points right.'],
+  ['hospitalLeft','Hospital direction','You are following hospital signs. What should you do here?',
+    ['Prepare for a legal left turn','Stop at the sign and wait for assistance','Turn right immediately'],0,
+    'The H identifies a hospital and the lower arrow tells you the direction. Observe the normal turning and yielding rules.'],
+  ['expressOpen','Express lane entrance','Your navigation suggests this entrance but you have no eligible toll account. Where should you stay?',
+    ['In the express lane if you have a passenger','In the entrance lane until the next toll booth','In the regular lanes'],2,
+    'This entrance specifies Peach Pass access. Check the posted eligibility and toll rules before choosing a managed lane.'],
+  ['expressClosed','Express lane closed','You have a toll pass. May you enter while this message is displayed?',
+    ['Yes, provided the gate is still moving','Yes, unless you see opposing traffic','No, follow the open regular lanes'],2,
+    'Reversible lanes close during changes of direction. A valid pass never overrides a closure.'],
+
+  ['detourAhead','Detour ahead','When should you expect the temporary route to begin?',
+    ['At this sign','After the next 1,000 miles','About 1,000 feet ahead'],2,
+    'This orange advance warning gives distance in feet. Watch for the directional detour signs ahead.','s5'],
+  ['workLength','Construction length','What does 5 MILES describe on this construction sign?',
+    ['The speed through the work area','The length of the work area','The number of lanes closed'],1,
+    'Expect an extended work zone. Read the speed signs and keep watching for changes all the way through.'],
+  ['workAhead','Construction ahead','How should you react to an orange construction sign with a distance in feet?',
+    ['Stop at the sign','Set a minimum speed of 15 mph','Prepare for construction about 1,500 feet ahead'],2,
+    'The sign gives advance notice to adjust speed and position. Temporary markings and workers may alter the route.'],
+  ['flaggerDistance','Flagger in 500 feet','What should you anticipate beyond this warning?',
+    ['A person directing traffic ahead','A mandatory detour after five miles','A school crossing guard at the sign'],0,
+    'Slow down and look for the flagger. Follow the directions given, including instructions to stop.'],
+  ['workLane','Work-zone merge','Which lane needs to merge in this temporary layout?',
+    ['Both lanes end at a barrier','The left lane tapers into the right','The right lane tapers into the left'],2,
+    'The right boundary narrows toward the remaining lane. Signal and find a safe opening without driving through the work area.','s5'],
+  ['fines','Work-zone penalties','What does this regulatory sign communicate?',
+    ['A minimum driving speed of 100 mph','Increased fines for speeding in this work zone','A toll charged to all passing traffic'],1,
+    'Watch for separately posted speed limits. The amount shown is a penalty warning, and speeding can carry more serious consequences.','s5'],
+  ['barricade','Detour at a closure','The closed road looks empty beyond this barricade. Which path is indicated?',
+    ['The detour to the right','A temporary lane through the striped barrier','The shoulder past the barricade'],0,
+    'Respect the closure. The orange arrow directs you onto a temporary alternative route.'],
+  ['drum','Traffic drum','A row of these devices cuts across your usual lane. What is it doing?',
+    ['Reserving a place for emergency parking','Channeling traffic around a work area','Marking the edge of a bicycle lane'],1,
+    'Use the open path marked by the drums. Leave clearance for workers, equipment and unexpected lane shifts.','s5'],
+  ['mergeBoard','Flashing arrow board','A slow work truck displays this flashing pattern ahead. What should you do?',
+    ['Go around it on the right','Slow, yield and move left when safe','Stop alongside the truck for directions'],1,
+    'Maintenance vehicles can move while the crew works. Follow the arrow and change lanes only with a safe gap.','s5'],
+  ['slowPaddle','Flagger slow paddle','A flagger waves traffic forward with this face of a paddle showing. What should you do?',
+    ['Wait until the paddle is removed entirely','Proceed slowly and watch the flagger','Resume your normal open-road speed'],1,
+    'The SLOW face calls for reduced speed. Maintain space and be prepared for another instruction.','s5'],
+  ['stopPaddle','Flagger stop paddle','After you make a complete stop for a flagger holding this paddle, when can you go?',
+    ['When your count reaches three','When the flagger permits you to proceed','As soon as opposing traffic disappears'],1,
+    'The flagger controls release of traffic. A full stop alone does not grant permission to enter the work area.','s5'],
+
+  ['greenStraight','Straight green arrow','Which movement does this arrow alone permit if the intersection is clear?',
+    ['Straight ahead only','Any turn from this lane','Left or straight ahead'],0,
+    'Follow the direction of the arrow only. Wait for pedestrians and vehicles still clearing your path.'],
+  ['yellowRight','Steady yellow right arrow','You began a right turn on a green arrow. Now this steady yellow arrow appears. What should you do?',
+    ['Reverse to the stop line','Finish clearing the junction safely','Stop in the crosswalk'],1,
+    'The protected movement is ending. If you have already entered, clear the intersection. Approaching drivers should prepare to stop.'],
+  ['rightOnly','Right turn only','This overhead sign applies to your lane. Your route calls for going straight. Which plan is legal?',
+    ['Drive straight on green from this lane','Go straight if the cross street is empty','Change lanes safely in advance or turn right and reroute'],2,
+    'The arrow and ONLY restrict the lane to right turns. Choose the correct lane before entering the intersection.'],
+  ['walkWord','WALK indication','A pedestrian faces this word signal. What movement should a turning driver anticipate?',
+    ['People waiting until the next signal','Only pedestrians already in the roadway may continue','Pedestrians starting across the street'],2,
+    'The walking person and WALK word signal allow a pedestrian to begin crossing. Check the crosswalk before you turn.'],
+  ['waitHand','Steady raised hand','What does this steady orange hand mean for someone waiting at the curb?',
+    ['Start crossing if there is a gap','Do not begin crossing','Run to the median'],1,
+    'The steady hand tells pedestrians to stay at the curb. Drivers must still look for people in the roadway.'],
+  ['waitWord','Steady DON’T WALK','You are turning and the pedestrian display is steady. Someone is still crossing your path. What should you do?',
+    ['Stop and let the person clear your path','Proceed because the pedestrian signal changed','Turn around the person on the far side'],0,
+    'The display tells people waiting at the curb to stay there. It does not give you permission to endanger someone already crossing.'],
+  ['flashWord','Flashing DON’T WALK','This lettering is flashing while a pedestrian is halfway across. What should the pedestrian do?',
+    ['Complete the crossing','Turn around and return to the starting curb','Wait in the traffic lane for WALK'],0,
+    'Flashing letters or a flashing hand mean finish a crossing already started. People still at the curb should wait.'],
+  ['pushButton','Pedestrian push button','A pedestrian presses this button. What does the button do?',
+    ['Immediately guarantee that all cars have stopped','Request a crossing phase','Allow a pedestrian to ignore the crossing display'],1,
+    'The pedestrian must wait for the crossing indication and watch for vehicles. Drivers should anticipate a signal change.'],
+  ['beaconDark','Inactive pedestrian beacon','These three lights are dark at a marked pedestrian hybrid beacon. The crosswalk and sidewalks are clear. What now?',
+    ['Proceed cautiously and keep watching for people','Treat it as a failed conventional traffic light','Wait for a green indication'],0,
+    'A pedestrian hybrid beacon normally stays dark until someone activates it. This differs from a conventional intersection signal outage.'],
+  ['beaconYellowFlash','Flashing pedestrian beacon','The bottom yellow lamp begins flashing on a pedestrian hybrid beacon. What does that indicate?',
+    ['The crossing cycle has ended','You must wait for a green arrow','A pedestrian has requested a crossing'],2,
+    'The beacon is active. Look for pedestrians and be ready to slow for steady yellow followed by two red lights.'],
+  ['beaconYellow','Steady yellow pedestrian beacon','The lower lamp has changed from flashing to steady yellow. What comes next?',
+    ['Double steady red, so prepare to stop','A green light for drivers','The crossing immediately goes dark'],0,
+    'Reduce speed and prepare to stop. The two steady reds hold road traffic while pedestrians cross.'],
+
+  ['crosswalkLines','Parallel crosswalk lines','A pedestrian is crossing between these two white lines in the middle of a block. How should you respond?',
+    ['Stop and let the pedestrian cross','Continue because there is no intersection','Stop only if the stripes form a ladder'],0,
+    'A marked crosswalk can be midblock and can use parallel lines. Stop and stay stopped for pedestrians in your path.'],
+  ['unmarkedWalk','Unmarked crosswalk','At this corner a pedestrian steps from one sidewalk toward the next. There are no painted stripes. What applies?',
+    ['The car has priority until stripes are painted','The pedestrian must use a different corner','Stop and respect the unmarked crosswalk'],2,
+    'At an intersection the sidewalk can continue across the road as an unmarked crosswalk. Look for people before entering or turning.','s9'],
+  ['stopBar','Stop line','The signal is red. What does this broad white bar across your lane tell you?',
+    ['Where to begin braking','Where pedestrians must wait','The point your front bumper must stay behind'],2,
+    'Leave the front bumper behind the stop line. The signal or sign itself may stand farther ahead.'],
+  ['brokenCenter','Broken yellow centerline','A single dashed yellow stripe separates two lanes. What does this indicate?',
+    ['A shoulder on the left','Same-direction lanes with unrestricted passing','Opposing traffic with passing possible when otherwise safe and legal'],2,
+    'Yellow separates opposite directions here. A broken centerline can permit passing either way, subject to visibility, distance and location rules.'],
+  ['edgeWhite','White edge line','On a dark road, what is the role of the solid white line on the far right?',
+    ['It separates opposing traffic','It opens an additional passing lane','It marks the edge of the traveled way'],2,
+    'An edge line helps you hold position when pavement and shoulder are hard to distinguish. Keep your vehicle inside the lane.'],
+  ['medianLeft','Yellow median edge','Why are there solid yellow edge lines beside this raised or grass divider?',
+    ['They identify the left edges next to the median','They mark bicycle lanes on both sides','They mark express lane access points'],0,
+    'On a divided road, yellow can mark the left edge beside a median. White lane lines separate traffic moving together on your side.'],
+  ['fourLane','Four-lane undivided road','Which markings should the blue car on the right cross to pass in the same direction?',
+    ['The broken white lane divider on your side','The two solid yellow lines','The outer white edge line'],0,
+    'The double yellow lines separate opposing directions. Use an available same-direction lane when passing is permitted and safe.'],
+  ['bikeTurn','Bike lane beside a turn lane','You are in the right-turn-only lane. Why is the bike lane on your left here?',
+    ['Cyclists must turn left','Cyclists can continue straight beside the turn lane','The bike lane is reserved for passing cars'],1,
+    'A through bike lane may run left of the right-turn-only lane. Check for cyclists before moving across their path.'],
+  ['roundSingle','Single-lane roundabout','As your car approaches this circle, traffic inside is coming from your left. When should you enter?',
+    ['After stopping for pedestrians and yielding to circulating traffic','Whenever a vehicle on your right has exited','Immediately because entering vehicles have priority'],0,
+    'Enter to the right in a safe gap. Travel counterclockwise around the center island and signal before exiting right.'],
+  ['roundMulti','Multilane roundabout','An approaching car is in the inner circulating lane. The outer lane beside it looks empty. Which traffic do you yield to?',
+    ['Circulating vehicles in both lanes','Only traffic in the outside lane','Only vehicles signaling an exit'],0,
+    'Select the lane marked for your exit before entry. Yield to all circulating vehicles, then maintain your lane through the roundabout.'],
+  ['gore','Freeway gore area','What is the white triangular area between the acceleration lane and freeway traffic?',
+    ['A place to wait for traffic','A painted separation that entering drivers must avoid','An extra passing lane for the merge'],1,
+    'Entering traffic must stay in the acceleration lane until the solid white boundary ends. Signal, yield and merge only when clear.','s8'],
+  ['hovEntry','HOV access','You meet the posted occupancy requirement for the diamond lane. What do the dashed white lines allow?',
+    ['A lane change here if clear','Access only for emergency vehicles','Access without checking traffic'],0,
+    'A diamond marks a special-use lane. Check posted requirements, then cross at an authorized opening after signaling and checking your blind spot.','s8'],
+  ['hovSolid','HOV barrier lines','A carpool passenger points to this diamond lane. May you move left across the double solid white lines?',
+    ['Yes, while the occupancy restriction is active','Yes, if the lane is clear','No, wait for a designated opening'],2,
+    'A qualifying vehicle must still obey the solid double white lane boundary. Look for dashed entry markings.','s8'],
+  ['hovHours','Posted carpool restriction','At 8 a.m. on Tuesday, who meets this posted rule in an ordinary gasoline passenger car?',
+    ['A driver alone with a toll account','A driver carrying one passenger','A driver alone who is about to turn'],1,
+    'The example requires at least two occupants during the displayed weekday hours. Read each lane’s actual signs and access markings.','s8'],
+  ['diverging','Diverging diamond','The signal and marked path at an interchange briefly guide your direction to the left of opposing traffic. What should you do?',
+    ['Ignore the lane markings and keep right throughout','Follow the controlled crossover in your marked lane','Cross into the freeway ramp immediately'],1,
+    'A diverging diamond deliberately swaps sides for part of the interchange. Follow the arrows and signals back across on your through route.','s8'],
+
+  ['driverLeft','Left-turn hand signal','A driver extends the left arm straight out of the window. What maneuver should you anticipate?',
+    ['A right turn','A left turn','A stop'],1,
+    'A horizontal left arm signals a left turn. A signal alone cannot guarantee the driver’s path.','s5'],
+  ['driverRight','Right-turn hand signal','A driver’s left elbow is out the window, forearm pointing up. What movement does this signal?',
+    ['Turning right','Stopping','Turning left'],0,
+    'The driver’s left arm bent upward indicates a right turn. A straight left arm would indicate a left turn.','s5'],
+  ['driverStop','Slow or stop hand signal','The driver ahead extends the left arm with the forearm down. What should you prepare for?',
+    ['A right turn','An invitation to pass','Slowing or stopping'],2,
+    'The downward arm signals slowing or stopping. Increase your margin and check for a hazard ahead.','s5'],
+  ['riderLeft','Cyclist signaling left','A cyclist in front stretches the left arm straight out. What is the rider indicating?',
+    ['An invitation for you to pass','An intended left turn','An intended stop'],1,
+    'The rider may move toward the left-turn position. Give space, scan for traffic and hold back if your paths could conflict.','s9'],
+  ['riderRight','Cyclist signaling right','A cyclist’s left arm is bent upward at the elbow. What is the intended direction?',
+    ['Left','Right','Straight ahead'],1,
+    'An upturned left forearm is a right-turn signal. A cyclist may also extend the right arm horizontally.','s9'],
+  ['riderAlt','Alternative right signal','A cyclist extends the right arm straight out to the right. How should you interpret it?',
+    ['The rider is telling you to pass on the right','The rider is stopping','The rider intends to turn right'],2,
+    'A cyclist can point directly right as an alternative to the bent left arm. Watch for the turn and allow space.','s9'],
+  ['riderStop','Cyclist slowing','A cyclist extends the left arm with the forearm downward. Which response is appropriate?',
+    ['Leave space for the cyclist to slow or stop','Pass immediately on the right','Assume the cyclist will turn left'],0,
+    'The downward signal indicates slowing or stopping. Look ahead for the reason the rider is slowing.','s9'],
+  ['bikeClearance','Bicycle passing clearance','You cannot change lanes safely. What minimum clearance must you maintain throughout an otherwise legal pass?',
+    ['One foot','Three feet','One vehicle length'],1,
+    'Change lanes away if possible. Otherwise reduce speed under Georgia’s passing rule and leave at least three feet throughout. Wait if you cannot.','s9'],
+  ['amberBus','School bus amber lights','A school bus ahead starts flashing amber lights. What should you anticipate?',
+    ['A stop to load or unload children','A bus turning left','Permission to finish passing'],0,
+    'Slow and prepare to stop. Look beyond the bus for children who may approach the roadway.','s5'],
+  ['redBus','School bus red lights','You approach this loading bus from behind on a road with two lanes in your direction. What must you do?',
+    ['Pass if a median separates opposing traffic','Pass in the other lane below 15 mph','Stop and remain stopped while the warning is active and children cross'],2,
+    'A median only affects traffic approaching from the opposite carriageway. All vehicles behind this bus must stop and wait until it is safe.','s9'],
+  ['emergencyShoulder','Emergency lights on shoulder','Flashing lights mark a police vehicle stopped beside your lane. An adjacent lane is available and clear. What must you do?',
+    ['Stop alongside the police vehicle','Drive past at the same speed in your lane','Move over safely to leave a buffer lane'],2,
+    'Move over when safe. If you cannot change lanes safely, slow below the speed limit and be ready to stop.','s5'],
+  ['hazards','Hazard flashers','Your car breaks down on the freeway and is safely off the road. What does flashing both indicators together communicate?',
+    ['You intend to merge left','Your vehicle may present a hazard','Passing is always safe'],1,
+    'Use hazard lights to warn others of a breakdown. Get help from a safe place and avoid walking along the expressway.','s8'],
+  ['brakeLights','Brake signal','The rear lamps and center red brake lamp on the car ahead brighten together. What should you do?',
+    ['Treat it as permission to pass','Assume the car is turning left','Prepare for a slowdown or stop'],2,
+    'Brake lamps communicate deceleration or a stop. Check the space ahead and behind and slow smoothly when possible.','s5'],
+  ['signalLeft','Flashing left indicator','The vehicle ahead flashes only its left turn signal. Is this an instruction for you to pass?',
+    ['Yes, if the road is straight','Yes, when the centerline is broken','No, anticipate the driver’s own movement'],2,
+    'Georgia prohibits flashing a turn signal to invite a driver behind to pass. Give the signaling driver room and judge hazards yourself.','s5'],
+  ['threeTracks','Three-track crossing','What does the number below this crossbuck count?',
+    ['Road lanes','Miles to the nearest station','Railroad tracks you need to clear'],2,
+    'Check every track for another train. Enter only when you have room to clear the entire crossing without stopping.'],
+  ['gateDown','Lowered crossing gate','A train has passed, but the gate remains down. What must you do?',
+    ['Go around if you can see both ways','Wait until gates are raised, signals stop and every track is clear','Proceed as soon as the gate starts rising'],1,
+    'Do not cross through, under or around a lowered barrier. Another train could be approaching.','s5'],
+  ['railHelp','Railroad emergency sign','You have evacuated a car stalled on the tracks. Which information from this blue sign helps you alert the railroad?',
+    ['A public parking location','The next train’s arrival time','The emergency number and crossing ID'],2,
+    'Stay clear of the tracks and use the number on the actual crossing sign to report the hazard and its location. This drawing uses sample details.','s5'],
 ]
 export const signQuestions = questions.map(([id,title,question,choices,answer,explanation,source='s7']) =>
   ({id,title,question,choices,answer,explanation,source}))

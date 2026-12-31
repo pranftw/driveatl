@@ -172,7 +172,8 @@ export function roads(scene){
       if(!j.base.visible||j.type!=='light')continue
       j.entries.forEach(({a,b},i)=>{
         const light=s.m.free ? freeLight(s.time,i%2===0) : i%2===0?s.light:s.crossLight
-        a(light);b(light)
+        const display=j.selected&&s.m.flash!==undefined&&s.time%.96>.54?-1:light
+        a(display);b(display)
       })
     }
   }
