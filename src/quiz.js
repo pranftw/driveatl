@@ -1,7 +1,7 @@
 import {cityCalls} from './daily.js'
 import {rules} from './bank.js'
 import {signQuestions} from './signs.js'
-import {scenarios} from './scenarios.js'
+import {scenarios,priorityTrips} from './scenarios.js'
 import {freewayRoutes,freewaySignIds} from './freewayStudy.js'
 export const signPool=signQuestions.map(q=>({...q,sign:q.id}))
 export const scenarioPool=scenarios.flatMap(t=>t.steps.map((q,i)=>({...q,trip:t.id,id:'trip-'+t.id+'-'+i,question:q.scene})))
@@ -54,9 +54,10 @@ const signFamilies=[
   'diamond narrowBridge softShoulder roughDip bump clearance slippery deer slowMoving noPavement'
 ].map(group=>new Set(group.split(' ')))
 const tripTopics={
+  ...Object.fromEntries(priorityTrips.map(t=>[t.id,'priority'])),
   meter:'highway','hov-evening':'managed',carpool:'managed',toll:'managed',akers:'managed',override:'managed',
   'lane-drop':'highway',perimeter:'speed',stranded:'vehicle',buffer:'buses',
-  garage:'basics','shared-turn':'turns',diamond:'highway','on-ramp':'highway',express:'highway',truck:'highway',
+  'school-run':'responsibility','late-show':'permit',garage:'basics','shared-turn':'turns',diamond:'highway','on-ramp':'highway',express:'highway',truck:'highway',
   blackout:'signals',crew:'speed','move-over':'buses',siren:'buses',downpour:'conditions',fog:'conditions',
   freeze:'conditions',night:'conditions',blowout:'vehicle','country-pass':'passing',parallel:'parking',
   cycle:'sharing',rider:'sharing',collision:'parking','parked-car':'parking',tracks:'buses',
@@ -108,9 +109,9 @@ export function makeSet(mode,data,selected){
      return scenarioPool.filter(q=>q.trip===trip)
    })
  }
- // Operator account details belong in local practice rather than a DDS mock exam.
+ // Keep test logistics, road test equipment and toll accounts in focused practice.
  const pool=selected?(['trip','corridor'].includes(mode)?selected:mix(selected)):
-   exams?[...freshExam(rules.filter(q=>!['transition','managed'].includes(q.topic))),...freshExam(signPool.filter(q=>!['peach85','pass-faq'].includes(q.source)))]:
+   exams?[...freshExam(rules.filter(q=>!['transition','managed','testday','roadtest'].includes(q.topic))),...freshExam(signPool.filter(q=>!['peach85','pass-faq'].includes(q.source)))]:
    mode==='freewaySigns'?take(freewaySignIds.map(id=>byId.get(id)),12):
    mode==='freewayRules'?take(activeRules.filter(q=>['highway','managed'].includes(q.topic)),12):
    mode==='weak'?mix(weakSet(data)):mode==='sample'?mix(sample):mode==='fresh'?take([...activeRules,...signPool].filter(q=>!data.seen[q.id]),20):

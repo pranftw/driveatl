@@ -1,7 +1,9 @@
 import * as T from 'three'
 import {batch, box, group, label, mesh, paintText} from './models.js'
 import {asphalt, sign} from './roads.js'
-import {createHorizon} from './city.js'
+import {guide} from './guideBoards.js'
+import {createHorizon,makePalette} from './city.js'
+import {roadside} from './planting.js'
 import {angleDiff, drive} from './vehicle.js'
 import {checkSpeed, collide, praise, warn} from './lessons.js'
 
@@ -376,11 +378,11 @@ function baseRoad(p){
   const shape=corner()
   const green=shape.map(([x,z,nx,nz])=>[x+nx*3.8,z+nz*3.8])
   green.push([235,235])
-  flat(p,0x87b554,green,.10)
+  flat(p,0x808d58,green,.10)
   ribbon(p,white,shape,-.56,-.415,.018)
   ribbon(p,0xae9f90,shape,0,.023,0,.145)
   ribbon(p,stone,shape,.023,.273,.145)
-  ribbon(p,0x8cba4d,shape,.273,1.78,.1)
+  ribbon(p,0x90a273,shape,.273,1.78,.1)
   ribbon(p,0xd4c9b8,shape,1.78,3.89,.12)
   for(const side of [-1,1]){
     for(let z=26.5;z<130;z+=3.1)box(p,0xb9ad9b,side*7.82,.122,z,2.12,.003,.033)
@@ -407,84 +409,22 @@ function baseRoad(p){
   batch(p,false)
 }
 
-function board(p,w,h,x,y,z,yaw,draw,px=640,py=256){
+function board(p,w,h,x,y,z,yaw,key){
   const g=group(p,x,0,z)
   g.rotation.y=yaw
-  const facing=paintText(draw,px,py)
-  facing.transparent=false
   for(const side of w>3?[-1,1]:[0])box(g,iron,side*w*.316,y/2,0,.082,y,.083)
   box(g,0x90999e,0,y,0,w,h,.084)
-  label(g,facing,0,y,.051,w,h)
+  guide(g,key,0,y,.057,w,h)
   batch(g)
-}
-function panel(ctx,w,h,fill,border){
-  ctx.fillStyle=fill
-  ctx.fillRect(0,0,w,h)
-  ctx.strokeStyle=border
-  ctx.lineWidth=6
-  ctx.strokeRect(8,8,w-16,h-16)
-  ctx.fillStyle=border
-  ctx.textAlign='center'
-}
-function green(ctx,w,h){
-  panel(ctx,w,h,'#096746','#fff')
-}
-function destination(name){
-  return (ctx,w,h)=>{
-    green(ctx,w,h)
-    ctx.font='bold 108px Arial'
-    ctx.fillText(name,251,136,423)
-    ctx.beginPath()
-    ctx.moveTo(488,142);ctx.lineTo(552,78);ctx.lineTo(519,79);ctx.lineTo(545,52)
-    ctx.lineTo(600,52);ctx.lineTo(600,107);ctx.lineTo(573,134);ctx.lineTo(574,102)
-    ctx.lineTo(511,165);ctx.closePath()
-    ctx.fill()
-  }
-}
-function diagram(ctx,w,h){
-  green(ctx,w,h)
-  ctx.font='bold 56px Arial'
-  ctx.fillText('Peachtree St',360,72,436)
-  ctx.font='bold 43px Arial'
-  ctx.fillText('Piedmont',153,214,216)
-  ctx.fillText('Ave',153,266,170)
-  ctx.fillText('10th St',564,233,184)
-  ctx.lineWidth=15
-  ctx.beginPath()
-  ctx.moveTo(375,452)
-  ctx.lineTo(375,394)
-  ctx.arc(360,298,83,1.375,-3.86,true)
-  ctx.moveTo(360,217);ctx.lineTo(360,117)
-  ctx.moveTo(438,298);ctx.lineTo(637,298)
-  ctx.moveTo(280,298);ctx.lineTo(83,298)
-  ctx.stroke()
-  for(const [x,y,a] of [[360,92,0],[670,298,quarter],[50,298,-quarter]]){
-    ctx.save()
-    ctx.translate(x,y)
-    ctx.rotate(a)
-    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-26,45);ctx.lineTo(26,45)
-    ctx.fill()
-    ctx.restore()
-  }
-}
-function arrows(ctx,w,h){
-  panel(ctx,w,h,'#fff','#16191f')
-  for(let x=48;x<w-125;x+=194){
-    ctx.beginPath()
-    ctx.moveTo(x,31);ctx.lineTo(x+91,31);ctx.lineTo(x+187,108)
-    ctx.lineTo(x+91,185);ctx.lineTo(x,185);ctx.lineTo(x+96,108)
-    ctx.closePath()
-    ctx.fill()
-  }
 }
 function signage(p,id){
   sign(p,'yield',5.79,cz,2.343,1.894)
   sign(p,'keepRight',0,35.7,1.421,1.16)
   sign(p,'speed15',5.8,68,2.32,1.65)
   sign(p,'roundabout',5.82,55.37,2.55,1.78)
-  if(id===0)board(p,4.42,2.95,8.23,2.748,43.92,-.125,diagram,720,480)
-  board(p,3.39,1.138,1.198,1.025,12.84,0,arrows,640,216)
-  board(p,3.35,1.092,21.39,2.708,7.13,-.83,destination(exitName[id+1]),640,210)
+  if(id===0)board(p,4.42,2.95,8.23,2.748,43.92,-.125,'diagram')
+  board(p,3.39,1.138,1.198,1.025,12.84,0,'chevrons')
+  board(p,3.35,1.092,21.39,2.708,7.13,-.83,exitName[id+1])
   batch(p)
 }
 
@@ -495,7 +435,7 @@ function monument(parent){
   disk(p,0xbcb2a1,inside,.077,.154)
   disk(p,0xb97356,inside-.26,.165,.063)
   disk(p,stone,12.108,.198,.106)
-  disk(p,0x84af43,11.853,.236,.088)
+  disk(p,0x839850,11.853,.236,.088)
   const edge=Array.from({length:145},(_,i)=>{
     const a=PI*2*i/144
     return [inside*sin(a),inside*cos(a),sin(a),cos(a)]
@@ -505,7 +445,7 @@ function monument(parent){
     const a=PI*2*i/72
     box(p,0x9e5b45,12.82*sin(a),.196,12.82*cos(a),.043,.011,1.37).rotation.y=a
   }
-  disk(p,0x59872f,7.82,.272,.102)
+  disk(p,0x546f3f,7.82,.272,.102)
   disk(p,0x86796b,4.69,.41,.23)
   disk(p,stone,4.32,.625,.234)
   box(p,0x234c4b,0,1.361,0,5.83,1.344,5.83,.198)
@@ -513,9 +453,9 @@ function monument(parent){
   disk(p,0xb3a283,2.141,2.271,.249)
   const letters=paintText((ctx,w,h)=>{
     ctx.fillStyle='#f3e3b7'
-    ctx.font='bold 88px Arial'
+    ctx.font='bold 88px Geist'
     ctx.textAlign='center'
-    ctx.fillText('A T L A N T A',w/2,92,w*.92)
+    ctx.fillText('ATLANTA',w/2,92,w*.92)
   },640,128)
   for(let i=0;i<4;i++){
     const a=i*quarter
@@ -546,37 +486,26 @@ function monument(parent){
   for(let j=0;j<56;j++){
     const a=j*2*PI/56
     const r=6.19+.33*sin(a*8)
-    bush(p,j%2?0x4e963e:0x6aa63c,sin(a)*r,.506,cos(a)*r,.99,.693,.99)
+    bush(p,j%2?0x426545:0x698855,sin(a)*r,.506,cos(a)*r,.99,.693,.99)
     for(let i=0;i<3;i++){
       const angle=a+i*.046, d=7.382+.355*cos(angle*12)
-      bush(p,[0xf39637,0xf9e171,0xf05360,0xffcccf][j%4],d*sin(angle),.527,d*cos(angle),.286,.27,.28)
+      bush(p,[0xf39637,0xf9e171,0xe67370,0xffcccf][j%4],d*sin(angle),.527,d*cos(angle),.286,.27,.28)
     }
     if(j%14>2&&j%14<12){
-      bush(p,0x57953d,10.46*sin(a),.417,10.46*cos(a),.925,.543,.925)
+      bush(p,0x517346,10.46*sin(a),.417,10.46*cos(a),.925,.543,.925)
       bush(p,j%2?0xfff1ac:0xff8261,10.585*sin(a),.729,10.585*cos(a),.356,.268,.341)
     }
   }
   batch(p)
 }
 
-function landscaping(parent,id){
+function landscaping(parent,id,palette){
   const p=group(parent)
   let seed=18269+12413*id
   const random=()=>((seed=seed*16807%2147483647)/2147483647)
-  const green=[0x95c54c,0x7db64c,0x74a943,0x50944c,0x80b044,0x67b75a]
-  function tree(x,z,h,bloom=false){
-    const hue=bloom?0xf5acca:green[Math.floor(random()*green.length)]
-    const shade=bloom?0xe886b9:0x65a449
-    post(p,0x715540,x,h*.274,z,h*.048,h*.548)
-    for(const s of [-1,1])post(p,0x754c34,x+s*h*.074,h*.423,z,h*.025,h*.296).rotation.z=-s*.602
-    const top=bush(p,hue,x,h*.742,z,h*.343,h*.324,h*.313)
-    top.rotation.z=.92
-    for(let j=0;j<6;j++){
-      const a=j*PI/3
-      const d=h*(.18+random()*.086)
-      const size=h*(.141+random()*.092)
-      bush(p,j%3===0?shade:hue,x+d*sin(a),h*(.503+random()*.224),z+d*cos(a),size)
-    }
+  const trees=[]
+  function tree(x,z,h,flowering=false,kind){
+    trees.push({x,z,h,near:Math.max(x,z)<90,flowering,kind,seed:id*151+trees.length})
   }
   // Flowering dogwoods around a garden at each corner of the square.
   tree(21,22,8.7,id%2===0)
@@ -585,11 +514,16 @@ function landscaping(parent,id){
   for(let j=0;j<21;j++){
     const a=.313+j*.047
     const r=25.74+.237*cos(13*a)
-    bush(p,j%2?0x4b933f:0x77ac48,r*cos(a),.421,r*sin(a),.961,.687,.96)
-    bush(p,j%2?0xffcc3f:0xfce8ed,(r-.536)*cos(a),.787,(r-.536)*sin(a),.329)
+    bush(p,j%2?0x496839:0x759154,r*cos(a),.421,r*sin(a),.961,.687,.96)
+    bush(p,j%2?0xf5c486:0xfce8ed,(r-.536)*cos(a),.787,(r-.536)*sin(a),.329)
   }
   for(const z of [30.5,39,61.6,77,91,108,126,143]){
-    if(z!==39)tree(5.94,z,8.6+random()*2.15)
+    // Keep the roundabout warning and yield sign visible beneath the canopies.
+    if(z!==39){
+      const h=8.6+random()*2.15
+      if(z===30.5||z===61.6)tree(6.29,z===30.5?35:66,h+3.6,false,'dogwood')
+      else tree(6.09,z,h)
+    }
     tree(z,5.924,8.57+random()*3)
   }
   for(const z of [40,72,119]){
@@ -604,6 +538,7 @@ function landscaping(parent,id){
     tree(44+random()*33,23+random()*86,11+random()*7)
     tree(39+random()*95,61+random()*18,10+random()*6)
   }
+  roadside(parent,palette,trees,id+519)
   batch(p)
 
   for(const mirrored of [false,true]){
@@ -614,8 +549,8 @@ function landscaping(parent,id){
       const z=(mirrored?-1:1)*(39.5+18.624*j)
       const floors=2+Math.floor(random()*3)
       const h=1.15+floors*3.454
-      const brick=[0xbb6241,0xe0b879,0xac5b49,0xf1d09f,0xbe7554][(id+j)%5]
-      const awning=[0x267271,0xd34d3b,0xce9234,0x325876][(id+j)%4]
+      const brick=[0xbb6241,0xc5a88b,0xac5b49,0xdecdb3,0xbe7554][(id+j)%5]
+      const awning=[0x267271,0xac5d4d,0xc69451,0x325876][(id+j)%4]
       const glass=0x34596e
       box(facades,brick,20,h/2,z,13.69,h,17.912)
       box(facades,stone,20,.35,z,13.94,.73,18.153)
@@ -650,7 +585,7 @@ function landscaping(parent,id){
 }
 
 export function createRoundabout(scene){
-  const sky=createHorizon(scene)
+  const palette=makePalette(true),sky=createHorizon(scene,palette)
   scene.fog=new T.Fog(0xcce0ea,52,207)
   const road=mesh(scene,new T.PlaneGeometry(470,470,24,24),asphalt())
   road.rotation.x=-quarter
@@ -661,7 +596,7 @@ export function createRoundabout(scene){
     arm.rotation.y=id*quarter
     baseRoad(group(arm))
     signage(group(arm),id)
-    landscaping(arm,id)
+    landscaping(arm,id,palette)
   }
   return (x,z)=>sky.position.set(x,0,z)
 }

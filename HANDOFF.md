@@ -2,7 +2,12 @@
 
 [Play the owner-private build](https://driveatl-permit-6817.observantforum5.chatgpt.site) · [Editable source](https://github.com/pranftw/dmv/tree/work) · [Learning goal](GOAL.md)
 
-The main view opens into a playable street. The lesson number opens the route list. On phones, Menu also contains the route list, camera, reset, display and driving settings. Use the arrow keys or WASD, Q and E for turn signals, V to look behind, Z and X for shoulder checks, B for reverse and F for freeway cruise. Tap Look back to latch the rear view in parking drills. P pauses. The full-screen control appears on supported browsers.
+On a fresh visit, follow the highlighted controls through the eight-step walkthrough. Tap the chevron beside the step or lesson number to choose a drive. The walkthrough can be skipped with the close icon and replayed from the drive list. Hover or focus a control to see what it does. On a phone, press and hold a menu icon for its label.
+
+- **Right of way** in the drive list opens nine selectable situations. Compare different arrival orders, a simultaneous four-car stop and three YIELD approaches. Shuffle favors situations you have yet to complete cleanly. Replay preserves your selected traffic pattern. **Who goes first?** in Permit test offers 41 decisions, including three-way ties and conflicting turns.
+- **Map** or **M** opens the route planner. Choose a pin, start navigation and use the mini-map and next-turn directions. The seven destinations are in a simulated practice district with twelve other drivers. A missed turn recalculates the route. Finish behind the destination stop line. Peachtree Street is a separate drive based on simplified public road centerlines.
+- **Controls** include the arrow keys or WASD, Q and E for turn signals, V to look behind, Z and X to check the sides, L for headlights and F for freeway cruise. In parking drills, tap the rear-view symbol to keep looking back. P pauses. Menu on a phone also has camera, reset, display and driving settings. Full screen is available on supported browsers.
+- **Gears** are P, R, N and D. Select one with the gear strip or keys 1 through 4. On touchscreens tap the speedometer or parking gear indicator. Stop before shifting. The brake holds the stationary car while you select a gear. In Reverse use the accelerator while checking behind you. The B shortcut also backs up from a stop.
 
 Switching from left-side traffic is off by default. Enable it from the route list, driving settings or handbook. It adds a chapter, practice questions, a linked trip, lane and turning cues and metric equivalents. Georgia drives always use the right side of the road.
 
@@ -23,14 +28,25 @@ The build produces one self-contained file at `dist/index.html`. With Vite runni
 npx playwright install chromium webkit
 TOUCH=1 node scripts/drive-browser.mjs http://localhost:3000/ chromium
 node scripts/drive-browser.mjs http://localhost:3000/ webkit
+node scripts/first-drive.mjs http://localhost:3000/ chromium
+node scripts/first-drive.mjs http://localhost:3000/ webkit
+node scripts/intersections.mjs http://localhost:3000/ chromium
+node scripts/intersections.mjs http://localhost:3000/ webkit
+node scripts/layout.mjs http://localhost:3000/
 ```
 
-The checks use normal controls with an accelerated simulation clock. Browser replays default to performance graphics. Set `HIGH_QUALITY=1` to run them with full graphics. In development, add `?test=1` to expose `window.driveTest.start(id, assist, variant)`, `press(name)`, `release(name)`, `read()` and `advance(milliseconds, paint)`. Only that mode replaces real-time play with a controllable clock. The test runner accepts `TOUCH=only` for just the Chromium touch checks. Safari on real Apple hardware still needs a device pass.
+The checks use normal controls with an accelerated simulation clock. Browser replays default to performance graphics. Set `HIGH_QUALITY=1` to run them with full graphics. In development, add `?test=1` to expose `window.driveTest.start(id, assist, variant)`, `press(name)`, `release(name)`, `read()` and `advance(milliseconds, paint)`. Only that mode replaces real-time play with a controllable clock. The test runner accepts `TOUCH=only` for just the Chromium touch checks and `FREEWAY_ONLY=1` for focused lane and ramp replays. Safari on real Apple hardware still needs a device pass.
+
+The layout checks measure margins, icon centers, control rows, map pins, safe areas and overlaps. `LAYOUT_FAST=1` skips rasterizing the 3D scene for geometry checks. `LAYOUT_SHOTS=/tmp/driveatl` saves screenshots with the scene rendered. For first-drive screenshots use `FIRST_SHOTS=/tmp/walkthrough`.
+
+## Graphics
+
+The controls, instruments and study signs are SVG. The maps draw paths and labels locally. Road signs, pavement markings and guide boards use 3D geometry. [Sign geometry tests](test/sign-geometry.test.js) check silhouettes, lettering and mesh coverage. The outlines in `src/signData.js` ship with source. Regenerate them after changing their SVG designs or font with [the outline script](scripts/sign-outlines.py), which lists its optional Python packages. No Python installation is needed to build or play.
 
 ## Scope
 
-- 26 road lessons, four parking and maneuver drills, a mapped Peachtree Street drive, and a separate free drive. A five-stage mock drive hides coaching. Clean graded drives earn peaches, and unassisted results are tracked separately.
-- Atlanta drives → Freeways opens merging and exiting, carpool and solo HOV drives, Move Over and a link to the sign and decision collection. The permit page has a direct link to the collection. HOV openings and traffic are constructed exercises.
+- 30 road lessons, four parking and maneuver drills, a mapped Peachtree Street drive and a separate free drive. Two eight-stage mock drives hide coaching. Clean graded drives earn peaches, and unassisted results are tracked separately.
+- The freeway shortcut in the drive list opens merging and exiting, carpool and solo HOV drives, Move Over and a link to the sign and decision collection. The permit page has a direct link to the collection. HOV openings and traffic are constructed exercises.
 - The knowledge test uses separate 20-item Rules and Signs sections. The DDS threshold is 15 correct in **each**. Daily challenges share five Atlanta questions by local date. The first score is saved and the user can copy a result or download an image. No post is made automatically.
 - `driveATL.1` stores progress, settings, exam state and daily attempts in local storage. `driveATL.active` stores active driving state in session storage. Use the same tab and origin for a driving resume. Storage and availability on file URLs depend on browser settings. There is no sync service.
 - [Coverage](COVERAGE.md), [sign inventory](SIGN-COVERAGE.md) and [research notes](RESEARCH.md) describe the evidence and gaps. This independent study tool cannot certify a driver or provide supervised hours.

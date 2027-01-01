@@ -9,7 +9,7 @@ const circle = (x,y,r,c=ink,s='none',sw=0) =>
   `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${s}" stroke-width="${sw}"/>`
 const group = (transform,body) => `<g transform="${transform}">${body}</g>`
 const label = (t,y,size,width,c=ink,x=60) =>
-  `<text x="${x}" y="${y}" text-anchor="middle" font-family="Helvetica Neue,Arial,Helvetica,sans-serif" font-weight="bold" font-size="${size}" textLength="${width}" lengthAdjust="spacingAndGlyphs" fill="${c}">${t}</text>`
+  `<text x="${x}" y="${y}" text-anchor="middle" font-family="Geist" font-weight="bold" font-size="${size}" textLength="${width}" lengthAdjust="spacingAndGlyphs" fill="${c}">${t}</text>`
 const panel = (body,w=89,h=117,c=W,border=ink) =>
   rect(60-w/2,60-h/2,w,h,c,5,ink,.6) + rect(63-w/2,63-h/2,w-6,h-6,c,3,border,2.3) + body
 const warning = (body,bg=Y) => group('rotate(45 60 60)', panel('',84,84,bg)) + body
@@ -27,7 +27,7 @@ const school = path('M3 48L57 3Q60 1 63 3L117 48V113Q117 117 113 117H7Q3 117 3 1
   + group('translate(82 30) scale(-.75 .75)', walk)
   + line('M46 70L55 66L62 62',5) + path('M86 69L97 72L94 84L83 81Z') + line('M88 70L89 67L95 68L94 72',2)
 const oneWay = rect(1,38,118,44,ink,4,W,1.6)+path('M7 46H83V41L114 60L83 79V74H7Z',W)+label('ONE WAY',67,19,81,ink,51)
-const crossbuck = group('rotate(-30 60 60)',panel(label('RAIL',66,16,33,ink,26)+label('ROAD',66,16,34,ink,94),117,27))+
+const crossbuck = group('rotate(-30 60 60)',panel(label('RAIL',66,16,30,ink,23)+label('ROAD',66,16,30,ink,97),117,27))+
   group('rotate(30 60 60)',panel(label('CROSSING',66,16,98),117,27))
 const bike = circle(36,68,15,'none',ink,4.5)+circle(84,68,15,'none',ink,4.5)
   +line('M36 68L51 49L60 68H36M60 68L75 47H51M60 68L48 41M41 41H55M84 68L73 37H84',4)
@@ -72,7 +72,7 @@ const grey='#3e4046'
 const hybridYellow = hybrid+circle(39,39,15,grey)+circle(81,39,15,grey)
 const circleArrows = [0,120,240].map(a=>group(`rotate(${a} 60 60)`,line('M88 61A28 28 0 0 0 66 33',7)+path('M73 24L51 33L71 43Z'))).join('')
 const besideSpeed = body=>group('translate(21 0) scale(.65)',warning(body))
-  +group('translate(24 61) scale(.6)',panel(label('25',63,49,60)+label('MPH',86,21,54),89,71,Y))
+  +group('translate(24 61) scale(.6)',panel(label('25',64,41,54)+label('MPH',86,21,54),89,71,Y))
 const service = (symbol,left=false)=>group('translate(17 -1) scale(.72)',panel(symbol,116,116,blue,W))
   +group('translate(26 67) scale(.57)',panel(group(`${left?'rotate(180 60 60) ':''}translate(6 17) scale(.9 .72)`,arrow(W)),116,58,blue,W))
 const smallInterstate = no=>path(shield,W,ink,1)+path('M60 11Q36 20 19 12Q14 23 12 36H108Q106 23 101 12Q84 20 60 11Z',R)
@@ -132,7 +132,7 @@ const drawings = {
     +rect(6,71,108,25,Y)+label('EXIT',89,16,33,ink,26)+label('ONLY',89,16,36,ink,92)
     +path('M54 74H61V83H66L57 93L48 83H54Z'),117,84,guideGreen,W),
   exitLeft: panel(rect(7,19,52,18,Y)+label('LEFT',33,15,39,ink,33)+label('EXIT',33,15,32,W,83)
-    +group('translate(9 32) scale(.45)',smallInterstate('75'))+label('NORTH',60,14,41,W,82)
+    +group('translate(9 39) scale(.45)',smallInterstate('75'))+label('NORTH',60,14,41,W,82)
     +group('translate(61 61) scale(.37) rotate(-135 60 60)',arrow(W)),117,94,guideGreen,W),
   rampSpeed: panel(label('RAMP',31,22,65)+label('30',83,60,63)+label('MPH',106,22,58),88,116,Y),
   minSpeed: panel(label('SPEED LIMIT',22,15,74)+label('65',57,41,49)+line('M20 62H100',2)
@@ -230,7 +230,7 @@ const drawings = {
   milepost: panel(label('MILE',29,17,46,W)+label('4',67,39,24,W)+label('4',101,39,24,W),62,117,guideGreen,W),
   exit: panel(label('EXIT',49,22,47,W,36)+label('44',49,30,37,W,84)+group('translate(31 46) scale(.52) rotate(-45 60 60)',arrow(W)),117,93,guideGreen,W),
   bikeRoute: panel(group('translate(5 -8) scale(.915)',bike.replaceAll(ink,W))+label('BIKE ROUTE',91,17,95,W),117,93,guideGreen,W),
-  hospital: panel(label('H',91,94,68,W),116,116,blue,W),
+  hospital: panel(label('H',90,84,64,W),116,116,blue,W),
   parking: panel(label('P',72,70,43,W)+group('translate(22 46) scale(.645)',arrow(W)),89,117,guideGreen,W),
   redLight: housing + circle(60,25,14,lensRed),
   yellowLight: housing + circle(60,60,14,amber),
@@ -293,7 +293,7 @@ const drawings = {
     +label('HOSPITAL',65,14,65,W)+label('CAMPING',82,14,60,W)+label('NEXT RIGHT',103,16,88,W),117,109,blue,W),
   camping: service(path('M14 94L64 20L70 24L25 94ZM94 94L49 24L55 20L106 94Z',W)+path('M34 94L60 50L86 94Z',W),true),
   picnic: service(line('M27 41H93M16 60H104M45 42L27 91M75 42L93 91',9,W)),
-  hospitalLeft: service(label('H',91,94,68,W),true),
+  hospitalLeft: service(label('H',90,84,64,W),true),
   expressOpen: passSign('ENTRANCE'),
   expressClosed: passSign('CLOSED'),
 
@@ -439,7 +439,7 @@ const questions = [
     'Stop before crossing the line, even when you see no traffic. Without a line, stop before the near crosswalk. Without either, stop where you can see traffic before entering.'],
   ['allWay','All-way stop','This plaque sits under a stop sign. You and a car to your right reach the intersection together. Both are going straight. Who goes first?',
     ['You, since you are on its left','Whoever signals first','The driver to your right'],2,
-    'Every approach has a stop. Yield to pedestrians, then use arrival order. In a tie, yield to the vehicle on your right.'],
+    'Every approach has a stop. Yield to pedestrians, then use arrival order. For two drivers arriving together on crossing streets, the driver on the left yields to the one on the right.','s5'],
   ['yield','Yield','Traffic is approaching closely on the road you want to enter. What does the triangle require?',
     ['Slow and stop if needed to let it pass','Enter at the same speed as traffic','Stop, then take priority over approaching cars'],0,
     'Reduce speed, look for vehicles and pedestrians, and stop if necessary. A gap must be safe enough that entering will not force another driver to brake.'],
@@ -910,7 +910,7 @@ const questions = [
     ['Cyclists must turn left','Cyclists can continue straight beside the turn lane','The bike lane is reserved for passing cars'],1,
     'A through bike lane may run left of the right-turn-only lane. Check for cyclists before moving across their path.'],
   ['roundSingle','Single-lane roundabout','As your car approaches this circle, traffic inside is coming from your left. When should you enter?',
-    ['After stopping for pedestrians and yielding to circulating traffic','Whenever a vehicle on your right has exited','Immediately because entering vehicles have priority'],0,
+    ['When pedestrians are clear and there is a safe gap in circulating traffic','Whenever a vehicle on your right has exited','Immediately because entering vehicles have priority'],0,
     'Enter to the right in a safe gap. Travel counterclockwise around the center island and signal before exiting right.'],
   ['roundMulti','Multilane roundabout','An approaching car is in the inner circulating lane. The outer lane beside it looks empty. Which traffic do you yield to?',
     ['Circulating vehicles in both lanes','Only traffic in the outside lane','Only vehicles signaling an exit'],0,

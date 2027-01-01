@@ -103,8 +103,17 @@ function makeDriver(m,assist,opts){
       k.forward=c.speed*mph<(opts.speed||19)
       return
     }
-    if(m.id==='brakes'&&s.busy&&s.ahead<(opts.early?22:11)){
+    if(m.queue&&s.busy&&s.ahead<(opts.early?22:11)){
       k.brake=true
+      return
+    }
+    if(m.id==='four'&&s.stopped&&!s.busy&&!s.crossed&&!opts.noLook&&s.scans!==3){
+      k.brake=true
+      k[s.scans===0?'lookL':'lookR']=true
+      return
+    }
+    if(m.id==='gaps'&&!s.busy&&!s.stopped){
+      k.forward=c.speed*mph<(opts.speed||10)
       return
     }
     if(!s.crossed&&s.distance<4&&(!s.stopped||s.busy&&!opts.cutsIn)){

@@ -9,7 +9,67 @@ function step(source,scene,choices,answer,explanation,sign) {
   return {scene,choices,answer,explanation,source,...(sign?{sign}:{})}
 }
 
+// First use arrival order, then consider paths, signs and new hazards.
+export const priorityTrips=[
+  trip('four-corners','Four cars, one moment','Break a four-way tie without guessing who goes first.',[
+    step('s5','You are in the orange car. All four drivers stop together and want to go straight. Who has a clear claim to the first turn?',
+      ['The driver on the busiest street','The first driver to creep forward','No single driver. Check all three other approaches'],2,
+      'Everyone has a vehicle to the right. The DDS tie rule alone cannot pick one driver here. Pause and look for a clear, safe sequence.'),
+    step('s5','The car on your right starts across. A driver behind you honks. What should you do?',
+      ['Stay stopped and let the other car finish','Move up alongside it','Start as soon as its front bumper passes'],0,
+      'Let the whole vehicle clear your path. A horn behind you cannot give you a clear lane.','allWay'),
+    step('s5','The intersection clears. The other two drivers are waiting. A pedestrian steps into the crosswalk in front of you.',
+      ['Go before the pedestrian reaches your lane','Stay stopped for the pedestrian and check traffic again','Ask another car to turn around the pedestrian'],1,
+      'At an all-way stop everyone yields to pedestrians. Once the crossing and your path are clear, take your turn without unnecessary delay.','markedCrosswalk')
+  ]),
+  trip('three-cars','Three at the line','Compare arrival order with a tie on your right.',[
+    step('s5','An oncoming car stops first. You and a driver on your right stop together a few seconds later. You plan to turn left. Both other drivers are going straight.',
+      ['Let the oncoming car go first','Start ahead of both cars','Wave the car on your right past the earlier arrival'],0,
+      'At an all-way stop, arrival order comes before a tie. Let the earlier driver proceed if the crossing is clear.'),
+    step('s5','The oncoming car clears the intersection. You and the driver on your right are still waiting. You both need the same lane.',
+      ['Go because you have waited long enough','Yield to the driver on your right','Both start at once'],1,
+      'You reached the stop together on crossing streets. The driver on the left yields to the one on the right.'),
+    step('s5','That car clears. A new car stops behind its line on your right. No one else is crossing. Do you owe the new car another turn?',
+      ['Yes, anyone on the right always goes first','Yes, until that street is empty','No. Check that it is safe, then take your turn'],2,
+      'Each vehicle has its own place in the order. The new driver arrived later, so there is no tie. Stay alert in case they follow the first car.')
+  ]),
+  trip('side-street','Two stop signs','Turn left across a busy two-way street.',[
+    step('ga-yield','You and the driver opposite have STOP signs. Cross traffic has none. You stopped before a van on the left reached the corner. It is still approaching quickly.',
+      ['Turn now because you arrived first','Wait for a safe gap in both directions','Pull into the near lane to claim a turn'],1,
+      'Through traffic does not join an all-way queue. Give way to any vehicle close enough to be an immediate hazard.','stop'),
+    step('ga-left','The through road clears. You and the oncoming driver reached your stop signs together. You want to turn left and they start straight across.',
+      ['Wait until the oncoming car clears','Turn across its path because you signaled','Turn alongside it'],0,
+      'A left turn crosses the oncoming lane. Yield to the conflicting vehicle and keep your wheels straight as you wait.'),
+    step('s9','The car clears. A person is now crossing the lane you want to turn into. There are no painted stripes at this ordinary intersection.',
+      ['Pass in front while they are walking slowly','Turn behind them before they clear your path','Stay stopped until the crossing is safe and check traffic again'],2,
+      'Crosswalks at intersections can be unmarked. A gap in vehicle traffic does not clear a pedestrian from your turn.','unmarkedWalk')
+  ]),
+  trip('yield-gap','Reading a yield','Decide when slowing is enough and when you need a stop.',[
+    step('s7','You slow at a YIELD sign. You can see both ways, no pedestrians are present and there is a clear gap.',
+      ['Stop for a fixed three seconds','Keep your original speed at every yield','Continue at a safe speed while checking the gap'],2,
+      'YIELD requires slowing to a reasonable speed. Stop when necessary to give way or see that the path is safe.','yield'),
+    step('ga-yield','At the next YIELD you need to cross a two-way road. A car from your left slows. From the right, a motorcycle is too close for you to clear the far lane.',
+      ['Go as soon as the car on your left slows','Wait before the crossing for a gap in both lanes','Enter the road and wait on the yellow lines'],1,
+      'A conflict can come from either direction. Stop if needed before entering the crossing.','twoWay'),
+    step('ga-intersection','A block later your street ends at a T without signs or signals. A car from your left on the continuing road reaches it at the same time.',
+      ['Yield because your road ends','Go because you are on the right','Treat the junction as an all-way stop'],0,
+      'A driver on the ending road at an uncontrolled T yields to conflicting traffic from either side.','roadEnds')
+  ]),
+  trip('circle-call','A siren in the circle','Handle circulating traffic and an approaching ambulance.',[
+    step('s7','Your approach to a two-lane roundabout has a YIELD sign. A car is circulating in the inner lane. It could cross your path to exit.',
+      ['Enter beside the car','Yield to circulating traffic in both lanes','Use the island to get ahead'],1,
+      'Choose your lane before entry and wait for a safe gap in both circulating lanes. Watch for pedestrians at the entry.','roundMulti'),
+    step('gdot-round','You enter when clear. Now you hear a siren and see an ambulance with flashing lights. There is no room to pull over inside the circle. Your marked exit is clear.',
+      ['Stop in the narrow lane','Change lanes to reach the island','Signal, clear the circle and pull safely to the right'],2,
+      'GDOT generally advises clearing the roundabout before pulling over. Here there is no safe space inside. Keep the exit crosswalk and intersection open.','roundabout'),
+    step('ga-response','You have pulled right beyond the exit. The ambulance is passing when you see another emergency vehicle close behind it with lights and siren.',
+      ['Stay stopped until both pass, then check before rejoining','Follow the ambulance into the gap','Move left to make the vehicle pass on the right'],0,
+      'Each approaching emergency vehicle needs a clear path. Stay stopped to the right until they pass unless an officer directs otherwise.','hospital')
+  ])
+]
+
 export const scenarios = [
+  ...priorityTrips,
   trip('peachtree','Which Peachtree?','Find the Fox Theatre without letting the map run the car.',[
     step('fox','While parked, you check tickets for 660 Peachtree Street NE. The route lists a West Peachtree exit. Which address should you use?',
       ['660 West Peachtree Street','660 Peachtree Street NE','The first result for Peachtree Road'],1,
@@ -20,6 +80,30 @@ export const scenarios = [
     step('s7','You reach a junction in a lane marked for a right turn only. You need to continue straight. There is no longer a safe gap to change lanes.',
       ['Make the required turn when safe and reroute','Continue straight if the light is green','Wait for a gap in the intersection'],0,
       'The lane arrow still controls when the light changes. Use the next legal route back.','rightOnly')
+  ]),
+
+  trip('school-run','Afternoon pickup','Get a young passenger home through school traffic.',[
+    step('s5','A parent asks you to pull up beside a car already parked by the school. A six-year-old is waiting on the sidewalk.',
+      ['Stop next to the parked car with hazards on','Find a legal pickup spot along the curb','Pull onto the crosswalk to load quickly'],1,
+      'Georgia prohibits double parking, even for a brief stop. Pick a legal spot where a child can reach your door without stepping into traffic.','markedCrosswalk'),
+    step('child-safety','Your passenger is 45 inches tall and uses a booster. The rear middle seat has only a lap belt. The rear side seat has a lap and shoulder belt.',
+      ['Install the booster in the middle','Use an adult belt alone up front','Use the booster in the suitable rear side seat'],2,
+      'A belt-positioning booster needs a lap and shoulder belt. Follow the booster and vehicle instructions before setting off.'),
+    step('s5','You leave the school. Across a painted center turn lane a bus stops with red lights flashing.',
+      ['Stop until the bus releases traffic and the children are clear','Go slowly because you face the bus','Keep going if no children are in your lane'],0,
+      'Paint does not separate the roadways. On an undivided road, including a street with a center turn lane, traffic in both directions must stop.','redBus')
+  ]),
+
+  trip('late-show','The late show','Plan a Midtown concert trip with a Class D license.',[
+    step('s6','You are 17 and have held Class D for eight months. Your sister and two 17-year-old friends from other households need rides to Midtown.',
+      ['Take all three if everyone buckles up','Take both friends and leave your sister at home','Take your sister and one friend'],2,
+      'In the second six months, you may carry only one passenger under 21 outside your immediate family. Your sister is immediate family.'),
+    step('hands-free','Your passengers arrive. A text with directions pops up as you stop at a red light near the venue.',
+      ['Have a passenger read the directions','Pick up the phone while stopped','Read the text on a dashboard mount'],0,
+      'The signal has stopped traffic, but you are still driving. Have a passenger help or wait until you can park legally.','redLight'),
+    step('teen','The show ends at 11:50 p.m. and the drive home takes 25 minutes. Your sister is a sober 24-year-old with a valid Class C license.',
+      ['Start driving before midnight and finish the trip','Have your sister drive or arrange another ride','Drive with your sister supervising after midnight'],1,
+      'Class D prohibits driving from midnight to 5 a.m. The restriction applies even when the trip starts earlier or an adult rides beside you.')
   ]),
 
   trip('brookwood','The Brookwood split','Choose between I-75 and I-85 as the Connector divides.',[

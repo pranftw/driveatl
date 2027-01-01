@@ -6,24 +6,34 @@ import {icon} from './icons.js'
 import {rules,topics,sources} from './bank.js'
 import {signQuestions,signSVG,splitGantry} from './signs.js'
 import {freewayRoutes,freewayFAQ} from './freewayStudy.js'
-import {scenarios} from './scenarios.js'
+import {scenarios,priorityTrips} from './scenarios.js'
+import {priorityArt} from './priorityArt.js'
 import {notices} from './notices.js'
 import {makeSet,scoreSet,allItems,byId,signPool,scenarioPool,weakSet,isEnabled} from './quiz.js'
 
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
 const source=id=>sources.find(s=>s.id===id)||sources[0]
-const go=(action,label,ic='',style='ghost')=>`<button data-study="${action}" class="${style}">${ic?icon(ic,18):''}${label}</button>`
+// Keep chapter titles, answer choices and trip descriptions as readable content.
+// Each standalone control has a symbol, an accessible name and the app tooltip.
+const go=(action,label,ic='',style='ghost',attrs='')=>ic?
+  `<button data-study="${action}" class="study-symbol ${style}" aria-label="${esc(label)}" data-hint="${esc(label)}" ${attrs}>${icon(ic,21)}</button>`:
+  `<button data-study="${action}" class="${style}">${label}</button>`
 const link=id=>`<a href="${source(id).url}" target="_blank" rel="noopener noreferrer">${source(id).title} ${icon('ExternalLink',14)}</a>`
 const signArt=(id,alt='')=>`<div class="art" ${alt?'role="img" aria-label="'+esc(alt)+'"':'aria-hidden="true"'}>${signSVG(id)}</div>`
-const bar=(n,max)=>`<div class="track"><div style="width:${100*n/max}%"></div></div>`
+const bar=(n,max)=>`<div class="track" aria-hidden="true"><div style="width:${100*n/max}%"></div></div>`
 const chapterSigns={
   basics:'roundabout',priority:'allWay',turns:'rightOnly',signals:'greenArrow',passing:'noPassing',speed:'speed35',
   buses:'school',sharing:'bicycle',highway:'interstate',conditions:'slippery',vehicle:'hazards',parking:'parking',
   responsibility:'noTurnRed',habits:'brakeLights',consequences:'wrongWay',documents:'emergencyShoulder',
-  managed:'hovAtlanta',permit:'stateRoute',roadtest:'stop',transition:'twoWay'
+  managed:'hovAtlanta',permit:'stateRoute',testday:'greenLight',roadtest:'stop',transition:'twoWay'
+}
+const chapterResources={
+  priority:['ga-intersection','ga-left','ga-yield'],permit:['teen','education'],testday:['permit','official-practice'],roadtest:['s3'],
+  managed:['peach85','pass-faq'],responsibility:['child-safety'],habits:['hands-free']
 }
 const tripSigns={
-  meter:'rampMeter','hov-evening':'hovAtlanta',carpool:'north85',toll:'newRates',akers:'expressGate',
+  'four-corners':'allWay','three-cars':'stop','side-street':'unmarkedWalk','yield-gap':'yield','circle-call':'roundSingle',
+  'school-run':'school','late-show':'redLight',meter:'rampMeter','hov-evening':'hovAtlanta',carpool:'north85',toll:'newRates',akers:'expressGate',
   override:'hotOnly','lane-drop':'exitOnly',perimeter:'minSpeed',stranded:'roadside511',buffer:'emergencyShoulder',
   peachtree:'rightOnly',brookwood:'interstate',match:'bicycle',reversible:'greenLane',flood:'barricade',
   beacon:'beaconYellow',airport:'parking',south:'expressOpen','road-day':'stop',garage:'pedestrian',diamond:'diverging',
@@ -55,7 +65,7 @@ export function createStudy(root,data,save,toDrive,goPage){
   const active=q=>isEnabled(q,data)
   const wrong=()=>allItems.filter(q=>active(q)&&data.bad[q.id])
   const canResume=()=>data.pending?.ids.every(id=>active(byId.get(id)))
-  const area=(heading,summary,action,tag='Georgia permit prep')=>`
+  const area=(heading,summary,action,tag='Georgia learner’s permit')=>`
     <div class="studyhead"><div><div class="eyebrow">${tag}</div><h1>${heading}</h1><p>${summary}</p></div>${action||''}</div>`
   function show(content,scroll=true){
     root.innerHTML='<div class="paper">'+content+'</div>'
@@ -78,15 +88,15 @@ export function createStudy(root,data,save,toDrive,goPage){
     const activeRules=rules.filter(active)
     const fresh=[...activeRules,...signPool].filter(q=>!seen(q))
     const daily=firstRun(atlantaDate(),data.daily)
-    const today=daily.finished?scoreSet(daily).hits+' / 5 today':daily.picks.length?'Resume today’s five':'Five Atlanta decisions'
+    const today=daily.finished?scoreSet(daily).hits+' / 5 today':daily.picks.length?'Resume today’s round':'Five Atlanta decisions'
     show(`<header class="permit-intro">
         <div>
-          <div class="eyebrow">Georgia permit test</div>
-          <h1>Practice the knowledge test</h1>
-          <p>20 road rules and 20 road signs. You need <strong>15 correct on each part</strong> to pass.</p>
+          <div class="eyebrow">Georgia learner’s permit</div>
+          <h1>Knowledge test practice</h1>
+          <p>Answer 20 questions on rules and 20 on signs. Pass with <strong>15 correct in each section.</strong></p>
           <div class="buttons">
-            ${canResume()?go('continue','Resume exam','','primary')+go('start:exam','New exam'):go('start:exam','Start exam','','primary')}
-            ${go('start:sample','Sample topics')}
+            ${canResume()?go('continue','Resume exam','Play','primary')+go('start:exam','New exam','RotateCcw'):go('start:exam','Start exam','Play','primary')}
+            ${go('start:sample','Sample topics','NotebookPen')}
           </div>
         </div>
         ${atlanta}
@@ -94,20 +104,23 @@ export function createStudy(root,data,save,toDrive,goPage){
       <div class="examrow">
         <aside class="readiness">
           <div class="between"><h3>Your progress</h3>${icon('Peach',24)}</div>
-          <p>${latest?'Last exam, <strong>'+latest.rules+'/20</strong> rules and <strong>'+latest.signs+'/20</strong> signs.':'Questions you last answered correctly.'}</p>
+          <p>${latest?'Last exam · <strong>'+latest.rules+'/20</strong> rules and <strong>'+latest.signs+'/20</strong> signs.':'Each question counts if your latest answer was correct.'}</p>
           ${['Road rules','Road signs'].map((text,i)=>{
             const pool=i?signPool:activeRules
             const n=pool.filter(done).length
             return `<div class="between"><span>${text}</span><b>${n} <span>/ ${pool.length}</span></b></div>${bar(n,pool.length)}`
           }).join('')}
-          ${latest?'<small>Questions you last answered correctly.</small>':''}
+          ${latest?'<small>Each question counts if your latest answer was correct.</small>':''}
+          <div class="dds-links"><h3>Georgia DDS</h3>${link('manual')}${link('exam')}${link('permit')}</div>
         </aside>
         <section class="practice-list">
-          <div class="between"><h3>Focused practice</h3>${link('practice')}</div>
+          <div class="between"><h3>Focused practice</h3>${link('official-practice')}</div>
           ${tile('daily','Daily challenge',today)}
+          ${tile('priority','Who goes first?','Stops, ties and yielding')}
           ${tile('freeways','Atlanta freeways','HOV, ramps and exits')}
           ${tile('trips','Road decisions',trips.filter(q=>data.drills[q.id]).length+' / '+trips.length+' trips mastered')}
           ${deck('rules',20)}${deck('signs',20)}
+          ${tile('topic:testday','Before your test',activeRules.filter(q=>q.topic==='testday').length+' questions')}
           ${tile('topics','Practice by topic',topics.filter(active).length+' topics')}
           ${fresh.length?deck('fresh',Math.min(20,fresh.length)):''}
           ${tile('missed','Review mistakes',missed+' to revisit')}
@@ -115,7 +128,7 @@ export function createStudy(root,data,save,toDrive,goPage){
         </section>
       </div>
       ${data.exams.length?examHistory():''}
-      <p class="fine">Independent practice based on Georgia DDS materials. Sample practice covers 45 rules and 5 signs. ${link('exam')}</p>`)
+      <p class="fine">DriveATL uses original practice questions. The sample covers 45 rules and five signs. DDS may test any topic in the manual.</p>`)
   }
   function examHistory(){
     const recent=data.exams.slice(-3)
@@ -123,11 +136,24 @@ export function createStudy(root,data,save,toDrive,goPage){
     return `<div class="subhead"><h3>Recent exams</h3><span>${strong} / 3 at 19+ in both sections</span></div>
       <div class="history">${data.exams.slice(-6).reverse().map(t=>`<div class="row"><span>${new Date(t.date).toLocaleDateString()}</span><span>Rules <b>${t.rules}/20</b></span><span>Signs <b>${t.signs}/20</b></span><em>${t.rules>=15&&t.signs>=15?'Pass':'Review'}</em></div>`).join('')}</div>`
   }
-  const back=()=>go('home','Practice home','ClipboardCheck')
+  const back=()=>go('home','Practice home','ArrowLeft')
   const topicCards=()=>topics.filter(active).map(t=>{
     const pool=rules.filter(q=>q.topic===t.id)
     return tile('topic:'+t.id,t.title,pool.filter(done).length+' / '+pool.length+' correct',signArt(chapterSigns[t.id]))
   }).join('')
+  function priority(){
+    const completed=priorityTrips.filter(t=>data.drills[t.id]).length
+    const pool=rules.filter(q=>q.topic==='priority')
+    show(area('Who goes first?','Check the signs, who arrived first and whose paths cross. You drive the orange car in the diagrams.',back(),'Right of way')+
+      `<div class="subhead"><h3>Road decisions</h3><span>${completed} / ${priorityTrips.length} mastered</span></div>
+      <div class="studygrid trips">${priorityTrips.map(t=>tile('trip:'+t.id,t.title+(data.drills[t.id]?'<span class="mastered">Mastered</span>':''),t.summary,priorityArt('trip-'+t.id+'-0')||signArt(tripSigns[t.id]))).join('')}</div>
+      <div class="subhead"><h3>Practice</h3></div>
+      <div class="studygrid freeway-drills">
+        ${tile('topic:priority','Stops and right of way',pool.length+' questions')}
+        ${tile('read:priority','Read the rules','Georgia handbook')}
+      </div>
+      <p class="fine">A four-way tie gives every driver someone on the right. Wait for a clear opening and check every approach again. ${link('s5')}</p>`)
+  }
   const freewayBack=()=>go('freeways','Atlanta freeways','ArrowLeft')
   function freeways(){
     const group=([name,ids])=>`<section>
@@ -138,23 +164,23 @@ export function createStudy(root,data,save,toDrive,goPage){
       }).join('')}</div></section>`
     show(`<header class="permit-intro freeway-intro">
       <div><div class="eyebrow">Road decisions</div><h1>Atlanta freeways</h1>
-        <p>Read lane signs, judge gaps and respond to hazards. Each mixed round has <strong>three trips and nine decisions.</strong></p>
-        <div class="buttons">${go('start:corridor','Mixed round','','primary')}${go('fwfaq','Freeway FAQ')}</div>
+        <p>Time a merge, read a toll sign or handle a breakdown. Each round has <strong>three trips and nine decisions.</strong></p>
+        <div class="buttons">${go('start:corridor','Play a mixed round','Play','primary')}${go('fwfaq','Freeway FAQ','CircleHelp')}</div>
       </div>${splitGantry()}</header>
       <div class="studygrid freeway-drills">${deck('freewaySigns',12)}${deck('freewayRules',12)}</div>
       ${freewayRoutes.map(group).join('')}
-      <p class="fine">Get all three decisions right to master a trip. The signs, prices and road layouts are practice examples. Check the current rules before travel.</p>
-      <div class="buttons">${back()}${go('fwfaq','Freeway FAQ')}</div>`)
+      <p class="fine">Get all three decisions right to master a trip. Signs, toll prices and layouts are examples. Check current rules before driving.</p>
+      <div class="buttons">${back()}${go('fwfaq','Freeway FAQ','CircleHelp')}</div>`)
   }
   function freewayAnswers(){
-    show(area('Freeway FAQ','Read the signs on your route. Check the linked sources before driving.',freewayBack(),'Atlanta freeways')+
+    show(area('Freeway FAQ','Check the sources for current restrictions and tolls.',freewayBack(),'Atlanta freeways')+
       '<div class="freeway-answers">'+freewayFAQ.map(([q,sign,answer,...refs])=>
         `<details><summary>${q}</summary><div>${signArt(sign)}<div><p>${answer}</p><div class="buttons">${refs.map(link).join('')}</div></div></div></details>`).join('')+'</div>')
   }
   function subpage(id){
     if(id==='trips'){
       const trips=scenarios.filter(active)
-      show(area('Road decisions','Three choices per trip. Get all three right to master a route.',back())+
+      show(area('Road decisions','Make three decisions per trip. Get all three right to master it.',back())+
         `<div class="between librarysearch"><label>${icon('Search',19)}<input type="search" aria-label="Find a trip" placeholder="Find a trip"></label><span id="tripcount" role="status"></span></div><div class="studygrid trips"></div>`)
       const input=root.querySelector('input')
       function list(){
@@ -166,11 +192,11 @@ export function createStudy(root,data,save,toDrive,goPage){
       input.oninput=list
       return list()
     }
-    if(id==='topics')return show(area('Practice by topic','Review a rule after each answer.',back())+'<div class="studygrid topics">'+topicCards()+'</div>')
+    if(id==='topics')return show(area('Practice by topic','See the rule behind each answer.',back())+'<div class="studygrid topics">'+topicCards()+'</div>')
     const pool=wrong()
     const related=weakSet(data).length
-    show(area('Review mistakes',pool.length?pool.length+(pool.length===1?' question is':' questions are')+' ready for another attempt.':'Your review list is clear. Missed questions will appear here.',back())+
-      (pool.length?'<div class="buttons">'+go('start:missed','Retry mistakes','Play','primary')+(related?go('start:weak','Try related questions'):'')+'</div>'+pool.map(q=>detail(q,data.bad[q.id].choice)).join(''):''))
+    show(area('Review mistakes',pool.length?pool.length+(pool.length===1?' question':' questions')+' to retry.':'You’re caught up. Missed questions will appear here.',back())+
+      (pool.length?'<div class="buttons">'+go('start:missed','Retry mistakes','Play','primary')+(related?go('start:weak','Try related questions','Lightbulb'):'')+'</div>'+pool.map(q=>detail(q,data.bad[q.id].choice)).join(''):''))
   }
   function remember(){
     if(series?.mode==='daily'&&!series.replay){
@@ -203,47 +229,52 @@ export function createStudy(root,data,save,toDrive,goPage){
       if(mode==='missed')chosen=wrong()
     }
     if(mode==='exam'&&data.pending&&data.pending.index>=0){
-      if(!canResume())return show(area('Exam in progress','Your saved exam includes optional material. Turn on the left-side driving guide to resume.',back())+
-        '<div class="buttons">'+go('transition','Open guide')+go('restart','Start fresh','RotateCcw')+'</div>')
-      return show(area('Exam in progress','You can return to question '+(data.pending.index+1)+' or start a fresh test.',back())+
+      if(!canResume())return show(area('Exam in progress','Turn on the transition guide to resume this exam.',back())+
+        '<div class="buttons">'+go('transition','Open guide','BookOpen')+go('restart','Start fresh','RotateCcw')+'</div>')
+      return show(area('Exam in progress','Resume at question '+(data.pending.index+1)+' or start over.',back())+
         '<div class="buttons">'+go('continue','Resume exam','Play','primary')+go('restart','Start fresh','RotateCcw')+'</div>')
     }
     const set=makeSet(mode,data,chosen)
     if(!set.ids.length)return home()
-    series={...set,title,id,mode,freeway,index:0,picks:[],finished:false}
+    const fromPriority=mode==='topic'&&id==='priority'||mode==='trip'&&priorityTrips.some(t=>t.id===id)||mode==='redo'&&series.fromPriority
+    series={...set,title,id,mode,freeway,fromPriority,index:0,picks:[],finished:false}
     remember()
     question()
   }
   function question(){
     const {mode,index:i,ids,picks,order}=series
     const q=byId.get(ids[i])
+    const image=priorityArt(q.id)||(q.sign?signArt(q.sign,byId.get(q.sign)?.title||'Road sign'):'')
     const exam=mode==='exam'
     const pick=picks[i]
     const reveal=!exam&&Number.isInteger(pick)
     const daily=mode==='daily'
     const part=mode==='corridor'?scenarios.find(t=>t.id===q.trip).title+' · '+(i%3+1)+' / 3':q.trip?'Road decisions':q.place||(q.sign?'Road signs':'Road rules')
-    const indicator=exam?part+' '+(i%20+1)+' / 20':series.title+' '+(i+1)+' / '+ids.length
+    const indicator=`<span class="test-progress">${exam?part:series.title} <b>${exam?i%20+1:i+1} / ${exam?20:ids.length}</b></span>`
     const last=i===ids.length-1
-    const lock=Number.isInteger(pick)?'':'disabled'
-    show(`<div class="testbox"><div class="between testhead"><button data-study="${series.freeway?'freeways':'home'}">${icon('X',18)} ${exam||daily&&!series.replay?'Save & exit':'End practice'}</button>
-      <span>${indicator}</span></div>
+    const nextLabel=last?exam?'Submit exam':'See results':exam&&i===19?'Start road signs':'Next question'
+    const nextAttrs=!Number.isInteger(pick)?'disabled':reveal?'aria-describedby="study-reason"':''
+    show(`<div class="testbox"><div class="between testhead">${go(series.fromPriority?'priority':series.freeway?'freeways':'home',exam||daily&&!series.replay?'Save and exit':'End practice','X')}
+      ${indicator}</div>
       ${ids.length<=5?`<div class="stages" aria-hidden="true">${ids.map((id,k)=>`<span class="${k===i?'current':k<i?picks[k]===byId.get(id).answer?'right':'wrong':''}"></span>`).join('')}</div>`:bar(i+Number(Number.isInteger(pick)),ids.length)}
       <div class="quiz">
         ${daily?`<div class="daily-meta"><b>${series.places[i]}</b><small>${series.replay?'Replay':displayDate(series.day)}</small></div>`:`<div class="eyebrow">${exam?'Part '+(i<20?'1':'2')+' of 2':part}</div>`}
-        <div class="question ${q.sign?'illustrated':''}">${q.sign?signArt(q.sign,byId.get(q.sign)?.title||'Road sign'):''}<h2>${q.question}</h2></div>
-        <div class="answers">${order[i].map((n,j)=>{
+        <div class="question ${image?'illustrated':''}">${image}<h2 id="study-prompt">${q.question}</h2></div>
+        <div class="answers" role="group" aria-labelledby="study-prompt">${order[i].map((n,j)=>{
           const selected=pick===n
           const cls=reveal?(q.answer===n?'correct':selected?'incorrect':''):selected?'picked':''
-          return `<button data-study="ans:${n}" class="response ${cls}" aria-pressed="${selected}" ${reveal?'disabled':''}><kbd>${'ABC'[j]}</kbd><span>${q.choices[n]}</span>${cls?icon(cls==='incorrect'?'CircleX':'CircleCheck',21):''}</button>`
+          const key='ABC'[j]
+          const marker=icon(cls==='incorrect'?'CircleX':cls?'CircleCheck':'Circle',20)
+          return `<button data-study="ans:${n}" class="response ${cls}" aria-keyshortcuts="${key}" aria-pressed="${selected}" ${reveal?'disabled':''}><span class="choice-marker" aria-hidden="true">${marker}</span><span>${q.choices[n]}</span><span aria-hidden="true" class="choice-key">${key}</span></button>`
         }).join('')}</div>
-        ${reveal?`<div role="status" class="explain ${pick===q.answer?'':'miss'}"><h4>${pick===q.answer?'Correct':'Review this rule'}</h4><p>${q.explanation}</p>${link(q.source)}</div>`:''}
-        <div class="between next">${exam&&i?go('previous','Previous'):'<small>'+(exam?'Answers at the end':reveal?'':'Choose A, B or C')+'</small>'}
-        <button data-study="next" class="primary" ${lock}>${last?exam?'Submit exam':'See results':exam&&i===19?'Start Road Signs':'Next question'}</button></div>
+        ${reveal?`<div role="status" class="explain ${pick===q.answer?'':'miss'}"><h4>${pick===q.answer?'Correct':'Review this rule'}</h4><p id="study-reason">${q.explanation}</p>${link(q.source)}</div>`:''}
+        <div class="between next">${exam&&i?go('previous','Previous question','ArrowLeft'):'<small>'+(exam?'Results after submission':'')+'</small>'}
+        ${go('next',nextLabel,last?'Flag':'ArrowRight','primary',nextAttrs)}</div>
       </div></div>`,!reveal)
     if(Number.isInteger(pick)){
       const next=root.querySelector('[data-study="next"]')
       next.focus({preventScroll:true})
-      next.scrollIntoView({block:'nearest'})
+      next.closest('.next').scrollIntoView({block:'nearest'})
     }
   }
   function record(q,pick){
@@ -266,7 +297,7 @@ export function createStudy(root,data,save,toDrive,goPage){
   }
   function detail(q,choice,location=q.place){
     const isGood=choice===q.answer
-    return `<article class="review">${q.sign?signArt(q.sign):''}<div>${location?'<div class="eyebrow">'+location+'</div>':''}<b>${q.question}</b>
+    return `<article class="review">${priorityArt(q.id)||(q.sign?signArt(q.sign):'')}<div>${location?'<div class="eyebrow">'+location+'</div>':''}<b>${q.question}</b>
       ${!isGood&&Number.isInteger(choice)?'<p class="misstep">You chose '+q.choices[choice]+'</p>':''}
       <p><em>${q.choices[q.answer]}</em></p><p>${q.explanation}</p>${link(q.source)}</div></article>`
   }
@@ -281,14 +312,14 @@ export function createStudy(root,data,save,toDrive,goPage){
     const marks=ids.map((id,i)=>byId.get(id).answer===picks[i])
     const hits=marks.filter(Boolean).length
     const heading=replay?'Replay complete':hits===5?'A perfect five':'Your daily result'
-    const label=hits+' of 5 Atlanta decisions correct'
+    const label=hits+' of 5 correct'
     show(`<section class="daily-result">
-      ${area(heading,replay?label+'. Your first score stays on the card.':label+'. Resets at midnight in Atlanta.',back(),'Daily challenge')}
+      ${area(heading,replay?label+'. Your first score stays on the card.':label+'. Next round at midnight in Atlanta.',back(),'Daily challenge')}
       ${replay?'':`<canvas role="img" aria-label="DriveATL daily challenge for ${displayDate(day)}. ${label}."></canvas>`}
-      <div class="buttons">${replay?go('daily','First result','','primary'):go('download','Save scorecard','Download','primary')+go('copy','Copy for X','Copy')}
-      ${go('replay','Play again')}</div>
+      <div class="buttons score-actions">${replay?go('daily','First result','CalendarDays','primary'):go('download','Save scorecard','Download','primary')+go('copy','Copy for X','Copy')}
+      ${go('replay','Play again','RotateCcw')}</div>
       <div class="share-note" role="status"></div>
-      <details><summary>Review five decisions</summary>
+      <details><summary>Review your answers</summary>
       ${ids.map((id,i)=>detail(byId.get(id),picks[i],series.places[i])).join('')}</details>
     </section>`)
     if(!replay)drawScore(root.querySelector('canvas'),day,marks)
@@ -305,7 +336,7 @@ export function createStudy(root,data,save,toDrive,goPage){
     const message=scoreText(series.day,series.ids.map((id,i)=>byId.get(id).answer===series.picks[i]))
     try{
       await navigator.clipboard.writeText(message)
-      note.textContent='Score copied. Paste it into a post when you’re ready.'
+      note.textContent='Score copied. Paste it into your post.'
     }catch{
       note.textContent='Select and copy your score.'
       const field=note.appendChild(document.createElement('textarea'))
@@ -343,12 +374,12 @@ export function createStudy(root,data,save,toDrive,goPage){
     save()
     const result=exam?(rr>=15&&rs>=15?'Practice exam passed':'More practice needed'):correct?'Perfect round':'Practice complete'
     const retry=mode==='trip'?keyOf(series.freeway?'fwtrip':'trip',series.id):'redo'
-    const more=series.freeway?go('start:corridor','New mixed round','Flag','primary'):
-      go(mode==='trip'?'trips':'start:exam',mode==='trip'?'More trips':'New exam','Flag','primary')
+    const more=series.fromPriority?go('priority','More right-of-way exercises','Route','primary'):series.freeway?go('start:corridor','New mixed round','Play','primary'):
+      go(mode==='trip'?'trips':'start:exam',mode==='trip'?'More trips':'New exam',mode==='trip'?'Route':'Play','primary')
     const results=ids.map((id,i)=>[byId.get(id),picks[i]])
     const missed=results.filter(([q,pick])=>q.answer!==pick)
-    show(area(result,exam?'The passing score is 15/20 on each part. Aim for 19/20 on both.':title,series.freeway?freewayBack():back(),'Your results')+`
-      <div class="examresult">${(exam?[[rr,'Road Rules'],[rs,'Road Signs']]:[[hits,'Correct']]).map(([n,text])=>`<div><small>${text}</small><h2>${n} / ${exam?20:ids.length}</h2>${bar(n,exam?20:ids.length)}</div>`).join('')}</div>
+    show(area(result,exam?'You need 15 out of 20 in each section.':title,series.fromPriority?go('priority','Who goes first?','ArrowLeft'):series.freeway?freewayBack():back(),'Your results')+`
+      <div class="examresult">${(exam?[[rr,'Road rules'],[rs,'Road signs']]:[[hits,'Correct']]).map(([n,text])=>`<div><small>${text}</small><h2>${n} / ${exam?20:ids.length}</h2>${bar(n,exam?20:ids.length)}</div>`).join('')}</div>
       <div class="buttons">${!correct?go(retry,mode==='trip'?'Replay trip':'Retry mistakes','RotateCcw','primary'):more}${go('drive','Go driving','SteeringWheel')}</div>
       ${missed.length?'<h3 class="subhead">Missed questions</h3>'+missed.map(pair=>detail(...pair)).join(''):''}
       <details><summary>Review all answers</summary>${results.map(pair=>detail(...pair)).join('')}</details>`)
@@ -357,10 +388,11 @@ export function createStudy(root,data,save,toDrive,goPage){
     const available=topics.filter(active)
     const selected=available.find(t=>t.id===topic)||available[0]
     topic=selected.id
-    const tabs=[['guide','Study guide'],['library','Sign library'],['sources','Sources'],['about','About']]
-    const toggle=`<button class="transition" role="switch" data-study="transition" aria-checked="${!!data.transition}">Switching from left-side traffic <span></span></button>`
-    show(area('Handbook','Georgia driving rules, road signs and test requirements.',toggle,'Georgia permit prep')+
-      '<div class="pills">'+tabs.map(([id,title])=>go('section:'+id,title,'',section===id?'primary':'ghost')).join('')+'</div>'+
+    const tabs=[['guide','Study guide','BookOpen'],['library','Sign library','TrafficCone'],['sources','Sources','ScrollText'],['about','About','Info']]
+    const toggle=`<div class="guide-switch"><span id="switch-label">Switching from left-side traffic</span><button class="transition" role="switch" data-study="transition" aria-labelledby="switch-label" aria-checked="${!!data.transition}" data-hint="${data.transition?'Hide':'Show'} the transition guide"><span></span></button></div>`
+    const pageTitle=tabs.find(([id])=>id===section)[1]
+    show(area(pageTitle,'Georgia rules, signs and test requirements.',toggle,'Handbook')+
+      '<div class="pills" role="group" aria-label="Handbook sections">'+tabs.map(([id,title,ic])=>go('section:'+id,title,ic,section===id?'primary':'ghost',section===id?'aria-current="page"':'')).join('')+'</div>'+
       (section==='guide'?`<div class="reading">
         <div class="chapter-select"><span>Chapter ${available.indexOf(selected)+1} of ${available.length}</span><select aria-label="Choose a chapter">${available.map(t=>`<option ${t.id===topic?'selected':''} value="${t.id}">${t.title}</option>`).join('')}</select>${icon('ChevronDown',20)}</div>
         <div class="toc">${available.map(t=>go('read:'+t.id,t.title,'',topic===t.id?'highlight':'')).join('')}</div>
@@ -368,13 +400,13 @@ export function createStudy(root,data,save,toDrive,goPage){
           ${selected.notes.map((n,i)=>topic==='roadtest'&&i<selected.notes.length-1?
             `<label class="prep"><input type="checkbox" value="${i}" ${checked.has(String(i))?'checked':''}><span>${emphasize(n)}</span></label>`:
             '<p>'+emphasize(n)+'</p>').join('')}
-          <div class="buttons">${go('topic:'+selected.id,'Practice this topic','ClipboardCheck','primary')}${topic==='transition'?go('trip:transition','Practice the switch','Route'):''}${['managed','highway'].includes(topic)?go('freeways','Atlanta freeways'):''}${link(selected.source)}${topic==='roadtest'?link('s3'):''}</div>
+          <div class="buttons">${go('topic:'+selected.id,'Practice this topic','ClipboardCheck','primary')}${topic==='transition'?go('trip:transition','Practice the switch','Route'):''}${['managed','highway'].includes(topic)?go('freeways','Atlanta freeways','Route'):''}${link(selected.source)}${(chapterResources[topic]||[]).map(link).join('')}</div>
         </article></div>`:
        section==='library'?`<div class="between librarysearch"><label>${icon('Search',19)}<input id="lookup" aria-label="Search signs and meanings" type="search" autocomplete="off" placeholder="Search signs and meanings" value="${esc(query)}"></label><span id="signcount"></span></div><div class="signs" id="library"></div>`:
        section==='sources'?'<div class="studygrid resources">'+sources.filter(s=>!s.section).map(s=>'<article><h3>'+link(s.id)+'</h3><p>'+s.description+'</p></article>').join('')+'</div>':
        `<article class="about"><h3>About DriveATL</h3><p>DriveATL is for learning and practice only. It has no affiliation with or endorsement from the Georgia Department of Driver Services (DDS). It cannot assess your real driving ability, give credit for supervised hours or guarantee an exam result.</p>
        <p>Road layouts and situations are illustrative. Check current law and DDS requirements, practice with a qualified supervisor and always follow actual signs, signals and officer instructions. Never use the game while driving. To the extent permitted by law, the developer accepts no legal responsibility for harm, losses or decisions arising from use of the game.</p>
-       <p>The practice material uses the ${link('manual')} and ${link('practice')}. In-game driving distances, reaction windows, speeds chosen for practice and keyboard checks are training aids. Check the current official instructions for your license class.</p>
+       <p>Practice questions draw on the ${link('manual')} and the ${link('official-practice')}. The actual exam can cover other material. In-game driving distances, reaction windows, speeds chosen for practice and keyboard checks are training aids. Check the current official instructions for your license class.</p>
        <p>Driving code adapts <a href="https://github.com/pmndrs/racing-game" target="_blank" rel="noopener">pmndrs/racing-game</a>. Engine and road sounds adapt <a href="https://github.com/StarKnightt/ocean-drive" target="_blank" rel="noopener">Ocean Drive</a>. Original Atlanta-inspired scenery and signs are generated in your browser.</p>
        <h3>Licenses</h3>${notices.map(([title,n])=>'<details><summary>'+title+'</summary><pre>'+esc(n)+'</pre></details>').join('')}</article>`))
     if(section==='guide'){
@@ -402,6 +434,7 @@ export function createStudy(root,data,save,toDrive,goPage){
       case 'copy':case 'download':return share(op)
       case 'drive':return toDrive()
       case 'home':goPage?.('practice');return home()
+      case 'priority':goPage?.('practice');return priority()
       case 'freeways':goPage?.('practice');return freeways()
       case 'fwtrip':return launch('trip',id,true)
       case 'fwfaq':return freewayAnswers()
@@ -423,11 +456,11 @@ export function createStudy(root,data,save,toDrive,goPage){
       case 'topic':case 'trip':case 'single':return launch(op,id)
       case 'start':return launch(id)
       case 'redo':return launch('redo',undefined,series.freeway)
-      case 'read':topic=id;section='guide';return handbook()
+      case 'read':if(id==='priority')goPage?.('handbook');topic=id;section='guide';return handbook()
       case 'section':section=id;return handbook()
       case 'sign':{
         const q=byId.get(id)
-        show(area(q.title,'',go('section:library','Sign library','BookOpen'),'Sign reference')+'<article class="signinfo">'+signArt(id)+'<div><p>'+q.explanation+'</p>'+link(q.source)+'<div class="buttons">'+go('single:'+id,'Test me','ClipboardCheck','primary')+'</div></div></article>')
+        show(area(q.title,'',go('section:library','Sign library','ArrowLeft'),'Sign reference')+'<article class="signinfo">'+signArt(id)+'<div><p>'+q.explanation+'</p>'+link(q.source)+'<div class="buttons">'+go('single:'+id,'Test me','ClipboardCheck','primary')+'</div></div></article>')
       }
     }
   }

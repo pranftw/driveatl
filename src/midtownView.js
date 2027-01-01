@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {asphalt,signal,sign} from './roads.js'
+import {streetBlade} from './signGeometry.js'
 import {batch,createHorizon,makePalette,seeded,streetKit} from './city.js'
+import {distantTrees} from './grove.js'
 import {batch as bake,box,group,label,mesh,paintText} from './models.js'
 import {place,junctions,lightAt} from './midtown.js'
 import {foxTheatre} from './fox.js'
@@ -76,15 +78,8 @@ function intersection(scene,d,name,index){
   const left=signal(root,-1.9,-5.94),right=signal(root,2.28,-5.94)
   // Atlanta-style green street blades on the overhead signal mast.
   const width=name.length>12?4.8:3.4
-  const nameplate=paintText((c,w,h)=>{
-    c.fillStyle='#096445';c.fillRect(0,0,w,h)
-    c.strokeStyle='#fff';c.lineWidth=4;c.strokeRect(6,6,w-12,h-12)
-    c.fillStyle='white';c.textAlign='center';c.font='bold 73px Arial, sans-serif'
-    c.fillText(name,w*.5,87,w-40)
-  },Math.round(width*172),122)
-  nameplate.transparent=false
   box(root,iron,-4.05,6.97,-5.94,width,.79,.11)
-  label(root,nameplate,-4.05,6.97,-5.867,width,.79)
+  streetBlade(root,name,-4.05,6.97,-5.867,width,.79)
   bake(root)
   return (carD,t,phase)=>{
     root.visible=Math.abs(carD-d)<238
@@ -171,9 +166,9 @@ function bannerArt(){
     c.fillStyle='#a83924'
     for(const [x,y,b] of [[44,129,13],[59,113,19],[80,99,10],[92,82,14],[107,125,16],[126,131,16]])c.fillRect(x,y,b,111)
     c.beginPath();c.moveTo(92,83);c.lineTo(99,61);c.lineTo(106,83);c.fill()
-    c.fillStyle='#fff2d7';c.textAlign='center';c.font='900 53px Arial, sans-serif'
+    c.fillStyle='#fff2d7';c.textAlign='center';c.font='900 53px Geist'
     for(const [i,ch] of [...'MIDTOWN'].entries())c.fillText(ch,w/2,219+i*52)
-    c.font='bold 25px Arial, sans-serif'
+    c.font='bold 25px Geist'
     c.fillText('ATLANTA',w/2,589)
   },184,620)
   face.transparent=false
@@ -215,9 +210,12 @@ function stationSign(parent){
     for(const [i,color] of ['#dc2c28','#ffba23'].entries()){
       c.fillStyle=color;c.beginPath();c.arc(62+71*i,144,29,0,2*PI);c.fill()
     }
-    c.fillStyle='#fff';c.font='bold 76px Arial, sans-serif';c.fillText('Midtown',30,260,319)
-    c.font='62px Arial, sans-serif';c.fillText('Station',30,333)
-    c.font='bold 117px Arial, sans-serif';c.fillText('→',216,169)
+    c.fillStyle='#fff';c.font='bold 76px Geist';c.fillText('Midtown',30,260,319)
+    c.font='62px Geist';c.fillText('Station',30,333)
+    c.beginPath()
+    c.moveTo(220,137);c.lineTo(300,137);c.lineTo(274,111);c.lineTo(284,101)
+    c.lineTo(327,144);c.lineTo(284,187);c.lineTo(274,177);c.lineTo(300,151)
+    c.lineTo(220,151);c.closePath();c.fill()
   },376,408)
   face.transparent=false
   box(root,0x2a3443,0,1.83,0,1.89,3.66,.51)
@@ -225,10 +223,11 @@ function stationSign(parent){
   label(root,face,0,2.61,.266,1.88,2.06)
   bake(root)
 }
-function neighborhood(scene,index,palette,material,flag,random){
+function neighborhood(scene,index,palette,material,flag,random,trees){
   const a=ends[index]+12,b=ends[index+1]-12
+  const speedSign=[0,2,5,8,11].includes(index)
   const root=group(scene),base=batch(palette,material),detail=batch(palette,material)
-  const {tree,shrub,lamp,hydrant}=streetKit(base,detail,random)
+  const {curbTree,shrub,lamp,hydrant}=streetKit(base,detail,random)
   function align(d,x,side){
     const p=place(d,x),yaw=side*PI/2-p.h
     base.origin(p.x,p.z,yaw)
@@ -256,10 +255,8 @@ function neighborhood(scene,index,palette,material,flag,random){
           avenue.tree(ox,oz,6.9)
           continue
         }
-        base.post(0x684834,ox,1.81,oz,.34,3.53,.34)
-        base.put('crown',i%2?0x70983f:0x668345,ox,4.86,oz,2.26,2.72,2.51)
-        base.put('ball',0x588a41,ox+1.4,4.31,oz+.6,1.7,1.68,1.65)
-        base.put('ball',0x7b9c54,ox-1.25,4.63,oz-.37,1.6,1.85,1.44)
+        const seed=1000*index+side*100+13*i+row*5
+        base.plant(ox,oz,7.3+1.42*Math.sin(seed),seed)
       }
       for(const x of [40,72,104]){
         base.box(0xb3ad98,side*x,4,row*29,29,8,30)
@@ -285,8 +282,10 @@ function neighborhood(scene,index,palette,material,flag,random){
         highrise(base,20+random()*53,17+random()*12,style)
       }
       if(!gap&&Math.abs(d+724)>6){
-        align(index===4&&side===1&&i===count-1?d-8:d,side*6.33,side)
-        tree(0,0,(Math.abs(d+730)<8?7.7:d< -670?5.6:6.9)+random()*3.2)
+        // Set the first planter back where a speed limit follows the corner.
+        const setback=side===1&&speedSign&&i===0?7.28:6.33
+        align(index===4&&side===1&&i===count-1?d-8:d,side*setback,side)
+        curbTree(0,0,(Math.abs(d+730)<8?7.7:d< -670?5.6:6.9)+random()*3.2)
         base.box(0x8f8874,0,.19,0,5.1,.12,1.31)
         base.box(0x6d5942,0,.26,0,4.89,.03,1.13)
         for(const x of [-1.75,1.75])shrub(x,.01,.66,0x658544,.23)
@@ -315,17 +314,20 @@ function neighborhood(scene,index,palette,material,flag,random){
   }
   if(index===4)stationSign(root)
   if(a<910&&b>910)foxTheatre(anchor(root,910,-13,-PI/2))
-  if([0,2,5,8,11].includes(index)){
+  if(speedSign){
     const limit=anchor(root,index===0?-715:a+15,5.88)
     sign(limit,'speed25',0,0,2.43,1.75)
     bake(limit)
   }
-  base.finish(root,true)
+  trees.push(...base.points)
+  const block=base.finish(root,true)
   const trim=detail.finish(root)
-  return d=>{
+  return (d,cx,cz)=>{
     const distance=Math.max(a-d,d-b,0)
     root.visible=distance<257
+    if(root.visible)block.userData.prune?.(cx,cz)
     trim.visible=distance<59
+    if(trim.visible)trim.userData.prune?.(cx,cz)
   }
 }
 
@@ -336,12 +338,14 @@ export function createMidtown(scene){
   paving(scene)
   const signals=junctions.map(([d,name],i)=>intersection(scene,d,name,i))
   const random=seeded(192955),flag=bannerArt()
-  const blocks=ends.slice(1).map((_,i)=>neighborhood(scene,i,palette,material,flag,random))
+  const trees=[]
+  const blocks=ends.slice(1).map((_,i)=>neighborhood(scene,i,palette,material,flag,random,trees))
+  scene.add(distantTrees(trees))
   return (cx,cz,s)=>{
     const {d,phase}=s.route
     sky.position.set(cx,0,cz)
     sky.rotation.y=.28-.36*T.MathUtils.smoothstep(d,-552,-161)
-    for(const block of blocks)block(d)
+    for(const block of blocks)block(d,cx,cz)
     for(const lights of signals)lights(d,s.time,phase)
   }
 }

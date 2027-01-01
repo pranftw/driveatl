@@ -1,23 +1,37 @@
 import * as T from 'three'
-import {batch,box,mesh,group,paintText,label} from './models.js'
+import {batch,box,mesh,group} from './models.js'
+import {board} from './signGeometry.js'
 import {asphalt} from './roads.js'
-import {createHorizon} from './city.js'
+import {roadside} from './planting.js'
+import {lawn} from './terrain.js'
+import {createHorizon,makePalette,seeded} from './city.js'
 import {cones,layout,roll} from './lot.js'
 
 export function createYard(scene){
-  const sky=createHorizon(scene)
+  const palette=makePalette(true)
+  const sky=createHorizon(scene,palette)
+  scene.fog=new T.Fog(0xb1bdbf,30,155)
+  const trees=[],random=seeded(7723)
   const ground=group(scene)
-  box(ground,0x74af53,0,-.2,0,280,.2,280)
+  const grass=lawn()
+  grass.map.repeat.set(68,68)
+  const field=mesh(ground,new T.PlaneGeometry(280,280),grass,0,-.04,0)
+  field.rotation.x=-Math.PI/2
+  field.receiveShadow=true
   const road=asphalt()
   road.map.repeat.set(12,15)
-  box(ground,road,1,-.09,0,24,.17,52)
+  box(ground,road,1,-.09,0,24,.17,52).receiveShadow=true
   for(let n=-4;n<=4;n++)for(const side of [-1,1]){
     const x=side*15,z=n*6
-    box(ground,0x624c38,x,1.5,z,.38,3,.38)
-    mesh(ground,new T.IcosahedronGeometry(2.5,1),n%2?0x80b946:0x479250,x,4,z)
+    trees.push({x:x+side*random()*2,z:z+random(),h:6+random()*4,seed:n*193+side,near:true})
     box(ground,0xbfc4bb,side*12,1,z,.15,2,.15)
     for(let y of [.6,1.7])box(ground,0xf4eee2,side*12,y,z,.1,.15,6)
   }
+  for(let i=0;i<105;i++){
+    const r=36+random()*29,a=i*2.4
+    trees.push({x:r*Math.sin(a),z:r*Math.cos(a),h:7+random()*10,seed:i+904})
+  }
+  roadside(scene,palette,trees,291)
   batch(ground)
   const track=new T.Group()
   scene.add(track)
@@ -37,11 +51,10 @@ export function createYard(scene){
       box(g,0xffffff,x+w*i,.023,z+d/2,.085,.01,d)
       box(g,0xffffff,x+w/2,.023,z+i*d,w,.01,.085)
     }
-    const text=paintText((ctx,w,h)=>{
-      ctx.font='bold 74px Arial';ctx.fillStyle='#d7ffed';ctx.textAlign='center'
-      ctx.fillText(id==='turnabout'?'EXIT':id==='back'?'50 FT':'PARK',w/2,h*.72,w-20)
-    })
-    const word=label(g,text,x+w/2,.033,z+d/2,2.42,.69)
+    const text=id==='turnabout'?'EXIT':id==='back'?'50 FT':'PARK'
+    const word=board(g,'bay-'+text,x+w/2,.033,z+d/2,2.42,.69,art=>{
+      art.text(null,text,256,92,74,492,0xd7ffed)
+    },512,128)
     word.rotation.x=-Math.PI/2
     for(const [a,b] of cones(id)){
       box(g,0x202833,a,.06,b,.39,.11,.39)

@@ -15,18 +15,18 @@ function makeSky(scene){
       varying vec3 dir;
       void main(){
         vec3 d=normalize(dir);
-        vec3 horizon=vec3(.51,.23,.17);
-        vec3 dusk=vec3(.115,.112,.302);
-        vec3 blue=vec3(.009,.022,.088);
+        vec3 horizon=vec3(.21,.161,.152);
+        vec3 dusk=vec3(.093,.124,.173);
+        vec3 blue=vec3(.023,.045,.081);
         vec3 color=mix(horizon,dusk,smoothstep(-.018,.115,d.y));
         color=mix(color,blue,smoothstep(.04,.31,d.y));
         vec2 cell=vec2(atan(d.x,d.z),asin(d.y))*77.;
         vec2 p=fract(cell)-.5;
         float seed=fract(sin(dot(floor(cell),vec2(12.9898,78.233)))*43758.54);
-        color+=smoothstep(.96,1.,seed)*smoothstep(.09,.25,d.y)*(1.-smoothstep(.02,.13,length(p)));
+        color+=0.42*smoothstep(.981,1.,seed)*smoothstep(.09,.25,d.y)*(1.-smoothstep(.02,.13,length(p)));
         float r=distance(d,normalize(vec3(-.132,.178,-1.)));
-        color+=vec3(.49,.6,.75)*exp(-r*39.);
-        color=mix(color,vec3(1.,.98,.84),1.-smoothstep(.018,.020,r));
+        color+=vec3(.25,.33,.42)*exp(-r*39.);
+        color=mix(color,vec3(.77,.76,.68),1.-smoothstep(.018,.020,r));
         gl_FragColor=vec4(color,1.);
         #include <colorspace_fragment>
       }`
@@ -52,10 +52,11 @@ function makeSky(scene){
         vec2 local=fract(grid);
         float seed=fract(sin(dot(floor(grid),vec2(18.21,7.49)))*1534.32);
         float lit=step(.54,seed)*step(.32,local.x)*step(.38,local.y)*step(local.y,.85);
-        c=mix(c,seed>.74?vec3(.92,.56,.25):vec3(.3,.51,.85),lit*.78);
+        c=mix(c,seed>.74?vec3(.92,.56,.25):vec3(.3,.51,.85),lit*.52);
         if(where.y>87. && abs(where.x+18.)<8.)c=vec3(.89,.42,.12);
         if(where.y>114.)c=vec3(1.,.06,.048);
         if(where.y>76. && abs(where.x-34.)<11.)c=vec3(.42,.63,1.);
+        c=mix(vec3(.093,.124,.16),c,smoothstep(.0,42.,where.y));
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`
@@ -179,20 +180,26 @@ function nightWindows(scene,parent){
 function trafficLights(parent){
   const halo=lights(parent,64,0xfff2ce)
   const pool=lights(parent,32,0xffecba,true)
+  const brakes=lights(parent,2,0xff3a2c)
   return s=>{
     const fog=s.m.weather==='fog'
     halo.reset()
     pool.reset()
+    brakes.reset()
     for(const vehicle of s.traffic){
       if(vehicle.visible===false)continue
       const {x,z,h}=vehicle
       const sin=Math.sin(h), cos=Math.cos(h)
       for(const side of [-1,1]){
         const sx=x+2.34*sin+side*.615*cos, sz=z-2.34*cos+side*.615*sin
-        halo.place(sx,.63,sz,1.73,1.35)
+        // Rear-facing brake lamps stay visible through mist while the
+        // headlight bloom sits behind the lead vehicle.
+        if(s.m.queue&&vehicle.brake)brakes.place(x+side*.66,.82,z+2.28,1.35,1.1)
+        if(!s.m.queue)halo.place(sx,.63,sz,1.73,1.35)
       }
       pool.place(x+8*sin,.042,z-8*cos,5.4,14,h)
     }
+    brakes.refresh(.89,58)
     halo.refresh(fog ? .86 : 1.2,fog?57:104)
     pool.refresh(fog ? .072 : .17,fog?56:90)
   }
@@ -273,7 +280,7 @@ function effects(scene,sun,hemi){
     fog:scene.fog,sun:sun.color.clone(),intensity:sun.intensity,
     sky:hemi.color.clone(),ground:hemi.groundColor.clone(),ambient:hemi.intensity
   }
-  const evening=new T.Fog(0x43446a,25,145)
+  const evening=new T.Fog(0x566373,25,145)
   const mist=new T.Fog(0xb5c7cd,4,74)
   const root=new T.Group(), streetlights=new T.Group()
   root.name='Low visibility'
@@ -293,8 +300,8 @@ function effects(scene,sun,hemi){
     scene.fog=night?evening:fog?mist:original.fog
     sun.color.set(night?0xb6ceff:fog?0xe8f0ee:original.sun)
     sun.intensity=night ? .56 : fog ? .47 : original.intensity
-    hemi.color.set(night?0xa4bbff:fog?0xd8e2f4:original.sky)
-    hemi.groundColor.set(night?0x7e79af:fog?0xc4c9ce:original.ground)
+    hemi.color.set(night?0xb6c8da:fog?0xd8e2f4:original.sky)
+    hemi.groundColor.set(night?0x858998:fog?0xc4c9ce:original.ground)
     hemi.intensity=night ? .69 : fog ? 1.91 : original.ambient
   }
   return s=>{

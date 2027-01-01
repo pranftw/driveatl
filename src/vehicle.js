@@ -11,19 +11,44 @@ export const actions = {
   lookL:['z'],lookR:['x'], rear:['v'], help:['?'], horn:['h'],lights:['l'],cruise:['f']
 }
 export function keyboard(setAction) {
-  const keyMap = Object.keys(actions).reduce((out, actionName) => ({
-    ...out, ...actions[actionName].reduce((inputs, input) => ({...inputs,[input]:actionName}), {})
-  }), {})
-  function handle(event) {
-    const name=keyMap[event.key.toLowerCase()]
-    if(!name || event.altKey || event.metaKey || event.ctrlKey ||
-      /INPUT|TEXTAREA|SELECT/.test(event.target.nodeName)) return
-    if (event.target.closest?.('button, a') && event.key === ' ') return
-    if(setAction(name, event.type==='keydown', event.repeat)) event.preventDefault()
+  const keyMap=new Map(Object.entries(actions).flatMap(([name,keys])=>keys.map(key=>[key,name])))
+  // Remember the accepted action by physical key. Focus, layout or modifiers
+  // can change before release, and two keys may hold the same pedal down.
+  const held=new Map()
+  const physical=e=>e.code&&e.code!=='Unidentified'?e.code:e.key.toLowerCase()
+  const active=name=>[...held.values()].includes(name)
+  function down(e){
+    const code=physical(e)
+    if(held.has(code))return e.preventDefault()
+    if(e.defaultPrevented||e.repeat||e.isComposing||e.altKey||e.metaKey||e.ctrlKey||
+        e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT|OPTION)$/.test(e.target.nodeName))return
+    const button=(e.key===' '||e.key==='Enter')&&e.target.closest?.('button,a,summary,[role="button"],[role="link"]')
+    const name=button?button.dataset?.key:keyMap.get(e.key.toLowerCase())
+    if(!name||(!active(name)&&!setAction(name,true,false)))return
+    held.set(code,name)
+    e.preventDefault()
   }
-  window.addEventListener('keydown',handle)
-  window.addEventListener('keyup',handle)
-  return ()=>{window.removeEventListener('keydown',handle);window.removeEventListener('keyup',handle)}
+  function up(e){
+    const code=physical(e),name=held.get(code)
+    if(!name)return
+    held.delete(code)
+    if(!active(name))setAction(name,false,false)
+    e.preventDefault()
+  }
+  function release(){
+    const names=new Set(held.values())
+    held.clear()
+    for(const name of names)setAction(name,false,false)
+  }
+  window.addEventListener('keydown',down)
+  window.addEventListener('keyup',up)
+  window.addEventListener('blur',release)
+  return ()=>{
+    window.removeEventListener('keydown',down)
+    window.removeEventListener('keyup',up)
+    window.removeEventListener('blur',release)
+    release()
+  }
 }
 export const config = {
   width:1.67, height:-.3, front:1.35, back:-1.3, steer:.53,
@@ -70,15 +95,18 @@ export function drive(car,controls,dt,assist){
   car.rpm=Math.max(((gearPosition%1)+Math.log(Math.max(.01,gearPosition)))/6,0)
 }
 const v=new Vector3()
-export function followCamera(camera,car,view,controls,dt,snap){
+export function followCamera(camera,car,view,controls,dt,snap,intersection=false){
   const speed=Math.abs(car.speed), steeringValue=car.steer
   // A shoulder check looks slightly behind the driver. A chase camera on
   // the opposite curb could put a tree or another car in the sight line.
   const shoulder=!controls.rear&&(controls.lookL||controls.lookR)
-  const look=(controls.rear?Math.PI:controls.lookL?-1.96:controls.lookR?1.96:0)
+  // At a stop you need the mouth of the cross street. At freeway speed
+  // you need a shoulder check behind the B-pillar.
+  const scan=intersection&&shoulder
+  const look=controls.rear?Math.PI:controls.lookL?(scan?-1.05:-1.96):controls.lookR?(scan?.86:1.96):0
   const h=car.h+look
   const sin=Math.sin(h),cos=Math.cos(h)
-  const seated=view===1, overhead=view===2
+  const seated=view===1, overhead=view===2&&!scan
   // Give the instruments room on a phone. Raise the chase camera gently
   // as speed builds so the player can track the stop bar as it approaches.
   const portrait=clamp((1-camera.aspect)*2.3,0,1)
@@ -88,11 +116,15 @@ export function followCamera(camera,car,view,controls,dt,snap){
   v.set(car.x-sin*pull+Math.cos(car.h)*side,
     overhead?23:seated?1.42:shoulder?1.9:2.78+(car.engine/1800)*-.05+speed*.03+lift*.42,
     car.z+cos*pull+Math.sin(car.h)*side)
+  if(scan){
+    v.x+=Math.sin(car.h)*1.2
+    v.z-=Math.cos(car.h)*1.2
+  }
   const reset=snap||look!==camera.userData.look
   camera.userData.look=look
-  camera.position.lerp(v, reset?1:Math.min(1,dt*16))
+  camera.position.lerp(v, reset?1:1-Math.exp(-18*dt))
   camera.rotation.order='YXZ'
-  camera.rotation.y+=angleDiff(-h-camera.rotation.y)*(reset?1:Math.min(1,dt*17))
-  camera.rotation.x=overhead?-1.325:seated?-.065:shoulder?-.173:-.133-.056*lift-.031*portrait
-  camera.rotation.z=lerp(camera.rotation.z,overhead?0:-steeringValue*speed/160,dt*5)
+  camera.rotation.y+=angleDiff(-h-camera.rotation.y)*(reset?1:1-Math.exp(-20*dt))
+  camera.rotation.x=overhead?-1.325:seated?-.065:scan?-.1:shoulder?-.173:-.133-.056*lift-.031*portrait
+  camera.rotation.z=lerp(camera.rotation.z,overhead?0:-steeringValue*speed/160,1-Math.exp(-5*dt))
 }

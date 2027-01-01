@@ -1,12 +1,15 @@
+import {roadside} from './planting.js'
+import {lawn} from './terrain.js'
 import * as T from 'three'
 import {group, mesh, box, batch, label, paintText} from './models.js'
 import {asphalt, sign} from './roads.js'
-import {makePalette,batch as canopyBatch,createHorizon} from './city.js'
+import {guide} from './guideBoards.js'
+import {makePalette,createHorizon} from './city.js'
 import {hovOpenings} from './highway.js'
 
 // Northbound distances increase in the -Z direction. The ramp, taper, and gore
 // follow the same measurements used to grade the merge and exit maneuvers.
-const white=0xedece4, yellow=0xe7b342, concrete=0xbfb7a8, steel=0x818f99, green='#007254'
+const white=0xedece4, yellow=0xe7b342, concrete=0xbfb7a8, steel=0x818f99
 const rampEdge=d=>16.5+Math.max(d-1120,0)*.075
 const outer=d=>d<=350||d>=920?rampEdge(d):d<410?16.5-(d-350)/15:12.5+Math.max(0,d-870)*.08
 const {PI, sin, cos}=Math
@@ -70,13 +73,23 @@ function roadbed(scene) {
   }
   batch(paint,false)
   const terrain=group(ground)
-  strip(terrain,0x719744,-150,1550,-370,-370,-14.8,-14.8,3,.055)
-  strip(terrain,0x86ae43,1180,1550,14.28,14.28,rampEdge(1180)-5.45,rampEdge(1550)-5.45,.035)
+  const bank=group(ground)
+  strip(bank,0x879a70,-150,1550,-370,-370,-14.8,-14.8,3,.055)
+  strip(bank,0x8b9d6a,1180,1550,14.28,14.28,rampEdge(1180)-5.45,rampEdge(1550)-5.45,.035)
   for(const [a,b] of [[-150,350],[350,410],[410,870],[870,920],[920,1120],[1120,1550]]){
     const l=outer(a)+2.12,r=outer(b)+2.12
-    strip(terrain,0x8ab14a,a,b,l,r,l+10,r+10,.052,2.42)
-    strip(terrain,0x78a246,a,b,l+10,r+10,360,360,2.42,2.42)
+    strip(bank,0x8b9d6b,a,b,l,r,l+10,r+10,.052,2.42)
+    strip(bank,0x839865,a,b,l+10,r+10,360,360,2.42,2.42)
   }
+  const verge=batch(bank,false)
+  const {position}=verge.geometry.attributes
+  const uv=new Float32Array(position.count*2)
+  for(let i=0;i<position.count;i++){
+    uv[2*i]=position.getX(i)/90
+    uv[2*i+1]=position.getZ(i)/90
+  }
+  verge.geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
+  verge.material=lawn()
   // Concrete median with flared foot and occasional reflectors.
   box(terrain,concrete,0,.456,-700,.31,.932,1700)
   box(terrain,0xa69f97,0,.171,-700,.643,.362,1700)
@@ -112,63 +125,9 @@ function roadbed(scene) {
   }
 }
 
-// Artwork is painted directly into textures to keep all lettering sharp and
-// embeddable in a standalone Safari build.
-function text(ctx,str,x,y,size,width,color='#fff'){
-  ctx.textAlign='center'
-  ctx.fillStyle=color
-  ctx.font='bold '+size+'px Arial, sans-serif'
-  ctx.fillText(str,x,y,width)
-}
-function panel(ctx,x,y,w,h,color=green,border='#fff'){
-  ctx.fillStyle=color
-  ctx.fillRect(x,y,w,h)
-  ctx.lineWidth=5
-  ctx.strokeStyle=border
-  ctx.strokeRect(x+7,y+7,w-14,h-14)
-}
-function arrow(ctx,x,y,angle,scale=1){
-  ctx.save()
-  ctx.translate(x,y)
-  ctx.rotate(angle)
-  ctx.scale(scale,scale)
-  ctx.fillStyle='#fff'
-  ctx.beginPath()
-  ctx.moveTo(-12,-45);ctx.lineTo(12,-45);ctx.lineTo(12,10);ctx.lineTo(48,-8)
-  ctx.lineTo(48,11);ctx.lineTo(0,46);ctx.lineTo(-48,11);ctx.lineTo(-48,-8);ctx.lineTo(-12,10)
-  ctx.closePath()
-  ctx.fill()
-  ctx.restore()
-}
-function shield(ctx,x,num){
-  ctx.save()
-  ctx.translate(x,91)
-  ctx.beginPath()
-  ctx.moveTo(0,-64);ctx.quadraticCurveTo(-27,-54,-53,-67)
-  ctx.bezierCurveTo(-82,-12,-61,54,0,71)
-  ctx.bezierCurveTo(61,54,82,-12,53,-67)
-  ctx.quadraticCurveTo(27,-54,0,-64)
-  ctx.closePath()
-  ctx.fillStyle='#104490';ctx.fill()
-  ctx.clip()
-  ctx.fillStyle='#ce282a';ctx.fillRect(-70,-70,140,51)
-  ctx.beginPath()
-  ctx.moveTo(0,-64);ctx.quadraticCurveTo(-27,-54,-53,-67)
-  ctx.bezierCurveTo(-82,-12,-61,54,0,71)
-  ctx.bezierCurveTo(61,54,82,-12,53,-67)
-  ctx.quadraticCurveTo(27,-54,0,-64)
-  ctx.closePath()
-  ctx.moveTo(-72,-19);ctx.lineTo(72,-19)
-  ctx.strokeStyle='white';ctx.lineWidth=5;ctx.stroke()
-  text(ctx,'INTERSTATE',0,-28,18,106)
-  text(ctx,num,0,36,65,110)
-  ctx.restore()
-}
-function guideBoard(p,x,y,d,w,h,draw,px=768,py=384){
-  const face=paintText(draw,px,py)
-  face.transparent=false
+function guideBoard(p,x,y,d,w,h,key){
   box(p,steel,x,y,-d,w,h,.09)
-  label(p,face,x,y,.052-d,w,h)
+  guide(p,key,x,y,.068-d,w,h)
 }
 function hovBoard(parent,d,advance){
   const p=group(parent),span=advance?14:5
@@ -178,28 +137,9 @@ function hovBoard(parent,d,advance){
   if(advance){
     box(p,steel,20.4,4.48,-d,.31,8.96,.31)
     for(const y of [6.55,8.69])box(p,steel,17.2,y,-d,6.4,.21,.23)
-    guideBoard(p,9.63,7.67,d-.27,8.94,3.96,(ctx,w,h)=>{
-      panel(ctx,0,0,w,h)
-      shield(ctx,175,'75');shield(ctx,340,'85')
-      text(ctx,'NORTH',593,124,93,296)
-      text(ctx,'Midtown',w/2,240,92,646)
-      for(const x of [127,469])arrow(ctx,x,293,0,.96)
-    },768,340)
+    guideBoard(p,9.63,7.67,d-.27,8.94,3.96,'midtown')
   }
-  guideBoard(p,2.55,7.67,d-.27,4.86,3.96,(ctx,w,h)=>{
-    const ink='#15181d'
-    panel(ctx,0,0,w,h,'#fcfcfa',ink)
-    ctx.fillStyle=ink
-    ctx.fillRect(12,12,w-24,144)
-    ctx.strokeStyle='#fff';ctx.lineWidth=10
-    ctx.beginPath()
-    ctx.moveTo(89,31);ctx.lineTo(129,84);ctx.lineTo(89,136);ctx.lineTo(49,84);ctx.closePath();ctx.stroke()
-    text(ctx,'HOV 2+',342,123,99,356)
-    text(ctx,advance?'ONLY':'ENTER / EXIT',w/2,advance?277:256,advance?122:87,w-48,ink)
-    if(!advance)text(ctx,'AT DASHES',w/2,327,68,w-60,ink)
-    ctx.fillStyle=ink;ctx.fillRect(12,advance?301:352,w-24,advance?156:105)
-    arrow(ctx,w/2,advance?378:404,0,advance?1.22:.83)
-  },576,469)
+  guideBoard(p,2.5,7.67,d-.27,4.86,3.96,advance?'hovOnly':'hovDashes')
   batch(p)
 }
 function overhead(parent,d,advance){
@@ -214,24 +154,9 @@ function overhead(parent,d,advance){
     for(const y of [6.52,8.69])box(p,steel,right/2,y,offset-d,right,.242,.23)
     for(let j=0;j<12;j++)box(p,steel,(j+.5)*right/12,7.61,offset-d,.12,2.75,.117).rotation.z=j%2?.67:-.67
   }
-  guideBoard(p,6.48,8.02,d-.73,11.8,4.32,(ctx,w,h)=>{
-    panel(ctx,0,0,w,h)
-    shield(ctx,197,'75');shield(ctx,347,'85')
-    text(ctx,'NORTH',621,129,91,344)
-    text(ctx,'Chattanooga     Greenville',512,246,81,946)
-    for(const x of [165,512,859])arrow(ctx,x,313,0,.91)
-  },1024,384)
-  guideBoard(p,16.17,8.02,d-.73,7.03,4.32,(ctx,w,h)=>{
-    panel(ctx,0,0,w,h)
-    text(ctx,'Spring St',w/2,132,109,687)
-    text(ctx,'W Peachtree St',w/2,243,93,690)
-    if(advance)text(ctx,'1/4 MILE',w/2,400,98,600)
-    else arrow(ctx,w/2,360,-3*PI/4,1.76)
-  },768,480)
-  guideBoard(p,17.32,10.73,d-.73,4.76,1.17,(ctx,w,h)=>{
-    panel(ctx,0,0,w,h)
-    text(ctx,'EXIT 249D',w/2,126,113,588)
-  },640,160)
+  guideBoard(p,6.5,8.02,d-.73,11.8,4.32,'north')
+  guideBoard(p,16.17,8.02,d-.73,7.03,4.32,advance?'upcoming':'turnoff')
+  guideBoard(p,17.32,10.73,d-.73,4.76,1.17,'exitNumber')
   batch(p)
 }
 function guideSigns(parent,d){
@@ -244,18 +169,9 @@ function guideSigns(parent,d){
   if(d===1000)overhead(parent,1020,false)
   if(d===1100){
     sign(p,'curveRight',18.75,-1110,3.514,2.35)
-    guideBoard(p,18.75,1.696,1109.93,1.66,1.35,(ctx,w,h)=>{
-      panel(ctx,0,0,w,h,'#ffca09','#14130d')
-      text(ctx,'30',w/2,174,198,279,'#14130d')
-      text(ctx,'MPH',w/2,262,88,230,'#14130d')
-    },384,307)
+    guideBoard(p,18.75,1.696,1109.93,1.66,1.35,'advisory')
     box(p,steel,15.1,1.52,-1186,.11,3.04,.11)
-    guideBoard(p,15.1,2.55,1186,3.43,2.36,(ctx,w,h)=>{
-      panel(ctx,0,0,w,h)
-      text(ctx,'EXIT',w/2,99,96,329)
-      text(ctx,'249D',w/2,218,126,401)
-      arrow(ctx,w/2,284,-3*PI/4,.85)
-    },512,349)
+    guideBoard(p,15.1,2.55,1186,3.43,2.36,'gore')
   }
   if(d===1200)sign(p,'speed30',rampEdge(1250)+2.34,-1250,2.452,2.19)
   batch(p)
@@ -320,22 +236,6 @@ function mast(p,x,d,direction){
   }
 }
 
-const crown=new T.IcosahedronGeometry(1,0)
-const trunk=new T.CylinderGeometry(.14,.231,1,6)
-const colors=[0x628153,0x78935d,0x496e53,0x788743,0x6d8052,0x457356]
-function tree(p,x,y,d,h,random){
-  mesh(p,trunk,0x6c4832,x,y+h*.253,-d).scale.y=h*.516
-  for(let i=0;i<4;i++){
-    const a=i*PI*2/3, radius=i?h*.204:0, r=h*(i?.237:.31)
-    const c=colors[Math.floor(random()*colors.length)]
-    const clump=mesh(p,crown,c,x+sin(a)*radius,y+h*(i?.562:.77),-d+cos(a)*radius)
-    clump.scale.set(r,1.116*r,r)
-    clump.rotation.y=random()*PI
-    const {x:cx,y:cy,z:cz}=clump.position
-    p.userData.canopy.put('leaves',c,cx,cy,cz,r*1.16,r*1.28,r*1.16,0,clump.rotation.y)
-    clump.scale.multiplyScalar(.87)
-  }
-}
 function office(p,x,d,random){
   const h=16+random()*42, w=13+random()*14, depth=17+random()*16
   const color=[0xc88b64,0xd4b691,0xbab5a8,0x9baeb6][Math.floor(random()*4)]
@@ -371,7 +271,7 @@ function mural(p){
     c.fillStyle='#df5e35';c.fill()
     c.beginPath();c.moveTo(150,63);c.quadraticCurveTo(141,12,58,20);c.quadraticCurveTo(89,73,150,63)
     c.fillStyle='#7fb76c';c.fill()
-    c.font='italic 900 190px Georgia, serif';c.textAlign='center'
+    c.font='900 190px Geist';c.textAlign='center'
     c.lineWidth=16;c.lineJoin='round';c.strokeStyle='#15444a'
     c.strokeText('Atlanta',610,186,688)
     c.fillStyle='#fff1c6';c.fillText('Atlanta',610,184,688)
@@ -383,7 +283,13 @@ function mural(p){
 }
 function scenery(parent,d,random,geometry){
   const p=group(parent)
-  p.userData.canopy=canopyBatch(geometry,geometry.leafMaterial)
+  const trees=[]
+  function tree(x,y,place,h){
+    const near=Math.abs(x)<23&&y<.7
+    // Offset buried roots at the rising edge of the cut. Keep the road and
+    // signs clear even at the narrower openings by the exit.
+    trees.push({x,y,z:-place,h,near,seed:Math.round(place*71+x*11)})
+  }
   if(!d)mural(p)
   if(d===200||d===600||d===800||d===1300){
     overpass(p,d===200?262:d+41,d===800||d===200)
@@ -413,15 +319,15 @@ function scenery(parent,d,random,geometry){
     }
     for(let i=0; i<8; i++){
       const place=d+6+i*12
-      if(place>1250)tree(p,14+(rampEdge(place)-19)*.5,0,place,4.617+random()*3,random)
+      if(place>1250)tree(14+(rampEdge(place)-19)*.5,0,place,4.617+random()*3)
     }
   }
   for(const side of [-1,1]){
     const wall=side===-1 ? d>=400&&d<800 : d>=0&&d<200
     if(wall){
       const x=side===1?21.6:-17.3
-      box(p,0xc5b39c,x,2,-d-50,.51,4,100)
-      box(p,0xe3d6bb,x,4.023,-d-50,.735,.2,100)
+      box(p,0xb5aa97,x,2,-d-50,.51,4,100)
+      box(p,0xd6c9b6,x,4.023,-d-50,.735,.2,100)
       for(let i=0;i<20;i++)box(p,0xa2927d,x,2,-d-2-i*5,.757,4.04,.41)
       for(let i=0;i<4;i++)box(p,0xb19f85,x,.734+i*.845,-d-50,.54,.04,100)
     }
@@ -430,7 +336,7 @@ function scenery(parent,d,random,geometry){
       const sightLine=place>605&&place<725||place>914&&place<1025
       const x=side===1?Math.max(outer(place)+5,sightLine?26:0)+random()*14:-16-random()*16
       if(wall&&Math.abs(x)<22.621)continue
-      tree(p,x,side===1?Math.min(2.33,(x-outer(place)-2)*.237):0,place,4+random()*10,random)
+      tree(x,side===1?Math.min(2.33,(x-outer(place)-2)*.237):0,place,5+random()*9)
     }
     for(let i=0;i<3;i++){
       const distance=d+17+i*34
@@ -439,9 +345,7 @@ function scenery(parent,d,random,geometry){
     }
   }
   batch(p)
-  const canopy=p.userData.canopy.finish(parent)
-  delete p.userData.canopy
-  return canopy
+  return roadside(parent,geometry,trees,576+d)
 }
 
 export function createFreeway(scene) {
@@ -464,7 +368,7 @@ export function createFreeway(scene) {
     for(const {zone,canopy,mid} of zones){
       const distance=Math.abs(-z-mid)
       zone.visible=distance<383
-      canopy.visible=distance<147
+      canopy.visible=distance<155
     }
   }
 }

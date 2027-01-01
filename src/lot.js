@@ -4,7 +4,7 @@ import {warn} from './lessons.js'
 import {angleDiff} from './vehicle.js'
 const ft=.3048, halfLength=2.21, halfWidth=1, axle=1.3
 const {sin,cos,abs,PI}=Math
-const backing='Look back with V. Hold it on a keyboard or tap once on touch. Hold B to reverse and ↓ to brake.'
+const backing='Hold V or tap the rear-view control to look back. At a full stop, select R and press the accelerator to reverse. Brake to a stop before selecting D.'
 const drills=[
   ['back','Straight backing',0,0,['Look behind while reversing','Back straight about 50 ft','Brake in the marked zone'],
     'Check around the car first. Turn your head and look directly behind throughout straight backing. A backup camera alone can miss a child. '+backing],

@@ -1,5 +1,6 @@
 import {newCar,drive} from './vehicle.js'
 import {freeDrive} from "./freeDrive.js"
+import {yieldLine} from './roads.js'
 const lane=2.25,bumper=2.21,stopWindow=4.6,stopBar=9.2
 export const mph=2.236936292
 const stops='Stop before the white line'
@@ -39,12 +40,12 @@ export const lessons=[
     'Orange warns of work ahead. Expect lane shifts, obey flaggers, and observe posted limits even when workers are out of view.',100,0,{start:76,sign:'roadWork'})
 ]
 export const free=lesson('free','City drive','stop',[],'Explore the street grid. Obey signs, use your signals and stop at red lights. The map marks the limits of this practice district.',0,100,{free:true,start:42})
-export const highway=lesson('highway','Freeway driving','freeway',['Match speed and merge left','Keep a safe following gap','Take Exit 249D on the right'],
-  'Use the entrance lane to match traffic. Yield, signal, check mirrors and your blind spot, then merge into a safe gap. Leave at least three seconds in this exercise. Slow in the exit lane.',0,0,{start:0,highway:true,sign:'merge'})
+export const highway=lesson('highway','Freeway driving','freeway',['Match speed and merge left','Keep a safe following gap','Keep right for Exit 249D'],
+  'Use the entrance lane to match traffic. Yield, signal, check mirrors and your blind spot, then merge into a safe gap. Leave at least three seconds in this exercise. Prepare in the rightmost through lane before Exit 249D opens. Signal and check again, move into the deceleration lane and slow before the bend. A signed left exit needs the left lane.',0,0,{start:0,highway:true,sign:'merge'})
 export const hov=lesson('hov','HOV with a passenger','freeway',['Enter over the first dashed line','Keep a three-second gap','Leave at the next opening'],
   'You and one passenger meet the posted HOV 2+ requirement. The diamond marks the reserved lane. Signal, check your mirrors and blind spot, then yield before moving. Enter and leave only through the dashed openings. Never cross the double solid white lines.',0,0,{start:0,highway:true,hov:true,sign:'hovEntry'})
-export const solo=lesson('solo','Solo on the Connector','freeway',['Stay out of the HOV lane','Move one lane right','Take Exit 249D for Spring St'],
-  'You are alone in an ordinary gasoline car. A dashed opening lets eligible vehicles cross, but HOV 2+ still requires at least two people in this car. Stay in the general lanes. Signal and check for a gap before each lane change. Slow in the exit lane.',0,0,{start:0,highway:true,hov:true,solo:true,sign:'hovAtlanta'})
+export const solo=lesson('solo','Solo on the Connector','freeway',['Stay out of the HOV lane','Get into the right lane early','Take Exit 249D for Spring St'],
+  'You are alone in an ordinary gasoline car. A dashed opening lets eligible vehicles cross, but HOV 2+ still requires at least two people in this car. Stay in the general lanes. Get into the rightmost through lane before the exit lane opens. Signal and check for a gap before each lane change. Slow in the exit lane.',0,0,{start:0,highway:true,hov:true,solo:true,sign:'hovAtlanta'})
 
 export function startLesson(m,variant=0){
   const car=newCar(m.x+(m.highway?14.5:lane),m.z+(m.start??0))
@@ -56,20 +57,37 @@ export function startLesson(m,variant=0){
     if(['intro','right','school','posted','work'].includes(m.id))spawn(-lane,17,Math.PI,6.2,0)
     if(m.id==='intro')spawn(-lane,-43,Math.PI,4,1)
     if(m.id==='order')spawn(24,-lane,-Math.PI/2,0,1)
+    if(['tie','four','gaps'].includes(m.id))s.variant=variant===1||variant===2?variant:0
     if(m.id==='tie'){
       // Right at the same time, left first, or right after you.
-      s.variant=variant===1||variant===2?variant:0
       const side=s.variant===1?-1:1
       spawn(side*[m.start,stopBar+bumper+18,m.start+10][s.variant],-side*lane,-side*Math.PI/2,0)
       s.status='Watch the blue car'
     }
+    if(m.id==='four'){
+      spawn(m.start,-lane,-Math.PI/2,0,0)
+      spawn(-m.start,lane,Math.PI/2,0,1)
+      spawn(-lane,-m.start,Math.PI,0,2)
+      s.status='Watch all three approaches'
+    }
+    if(m.id==='gaps'){
+      if(s.variant===0)spawn(82,-lane,-Math.PI/2,9.3,0)
+      if(s.variant===2){
+        spawn(-74,lane,Math.PI/2,10.1,0)
+        spawn(94,-lane,-Math.PI/2,8.4,1)
+      }
+      s.status='Slow for the yield sign'
+    }
     if(m.id==='green'||m.id==='red'||m.id==='yield')spawn(-40,lane,Math.PI/2,0,0)
     if(m.id==='left')spawn(-lane,-39,Math.PI,0,1)
-    if(m.id==='walk'||m.id==='pedgreen')s.person=5.09
+    if(m.control==='walk'||m.id==='pedgreen')s.person=5.09
     if(m.id==='pedgreen'){s.light=2;s.crossLight=0}
     if(m.flash!==undefined){s.light=m.flash;s.crossLight=m.flash===-1?-1:1-m.flash}
-    if(m.weather){s.lamps='off';spawn(-lane,15,Math.PI,6.4)}
-    if(m.id==='brakes')spawn(lane,54,0,5.9,1)
+    if(m.weather){
+      s.lamps='off'
+      if(!m.queue&&m.control!=='walk')spawn(-lane,15,Math.PI,6.4)
+    }
+    if(m.queue)spawn(lane,54,0,5.9,1)
     if(m.id==='rail')s.train=-59
     if(m.id==='bus')s.bus=29
   }
@@ -93,9 +111,11 @@ export function signalCar(s,dir){
 }
 function nearLine(s,d){
   const {m,car}=s
-  const threshold=m.id==='rail'?6:stopWindow
+  // A learner sitting bumper-to-bumper behind the stopped lead car has
+  // not yet reached their own stopping position at the line.
+  const threshold=m.id==='rail'?6:m.queue?4:stopWindow
   if(d>threshold&&car.speed<0)s.stopped=false
-  if(fullStop(car,d,threshold)){
+  if(fullStop(car,d,threshold)&&(m.id!=='four'||car.speed===0)){
     if(!s.stopped)praise(s,'Full stop',s.busy?'Keep waiting for a safe opening.':'Look left, right and left again.')
     s.stopped=true
   }
@@ -103,6 +123,10 @@ function nearLine(s,d){
 const fullStop=(car,d,threshold=stopWindow)=>d>=-.035&&d<=threshold&&Math.abs(car.speed)<.035
 // Pull away at 3 m/s², then cruise at 9 m/s (20 mph).
 const distanceFromStop=t=>t<3?1.5*Math.max(0,t)**2:13.5+9*(t-3)
+function stopCue(d,car,initial){
+  const braking=Math.max(3.6,car.speed*car.speed/13.4+car.speed*.34+1.8)
+  return d<=braking?'↓  Brake now':d<8?'Ease up to the line':d<24?'Stop line in '+Math.round(d/.3048)+' ft':initial
+}
 function stopOrder(s,dt,d){
   const {car,variant,time:t,m}=s,a=s.traffic[0]
   const side=variant===1?-1:1,bar=stopBar+bumper
@@ -130,23 +154,81 @@ function stopOrder(s,dt,d){
   a.brake=distance>=bar&&a.v<.1
   s.busy=variant!==2&&distance>-6
   if(s.crossed)s.status='Continue straight'
-  else if(!arrival||d>stopWindow){
-    const braking=Math.max(3.6,car.speed*car.speed/13.4+car.speed*.34+1.8)
-    s.status=d<=braking?'↓  Brake now':d<8?'Ease up to the line':d<24?'Stop line in '+Math.round(d/.3048)+' ft':'Watch the blue car'
-  }else if(s.busy)s.status=variant===1?'Wait. Blue stopped first.':'Tie. Yield to the right.'
+  else if(!arrival||d>stopWindow)s.status=stopCue(d,car,'Watch the blue car')
+  else if(s.busy)s.status=variant===1?'Wait. Blue stopped first.':'Tie. Yield to the right.'
   else s.status=variant===2?'You stopped first. Check both ways.':'Check both ways, then go'
 }
-function moveTraffic(s,dt,d){
+
+// DDS §5 gives the two-driver tie rule and says to let others proceed
+// if they take your turn. These sequences model observed courtesy, not a
+// prescribed winner when everyone has a vehicle to their right.
+const departures=[[0],[1,2,0],[2,0]]
+const approaches=[[1,0],[-1,0],[0,-1]]
+function simultaneousStop(s,dt,d,keys){
+  const {m,car,time}=s
+  if(!s.arrival&&car.speed===0&&fullStop(car,d))s.arrival={at:time,gap:Math.max(0,d)}
+  const order=departures[s.variant]
+  const elapsed=time-(s.arrival?.at??time)-1.65
+  const from=stopBar+bumper+(s.arrival?.gap??Math.max(0,d))
+  // Start the next car only once the previous one is beyond the crosswalk.
+  const clearTime=(3+(from+10-13.5)/9)/.8
+  const interval=clearTime+.65
+  const active=order.find((_,slot)=>elapsed<slot*interval+clearTime)
+  for(const [i,other] of s.traffic.entries()){
+    const [x,z]=approaches[i]
+    const prev=(other.x-m.x)*x+(other.z-m.z)*z
+    const slot=order.indexOf(i)
+    const age=elapsed-slot*interval
+    const distance=!s.arrival?Math.min(prev,from):slot<0?from:from-distanceFromStop(age*.8)
+    const change=prev-distance
+    other.x-=x*change
+    other.z-=z*change
+    other.brake=change/dt<.1||change/dt<other.v-.5*dt
+    other.v=change/dt
+    other.spin-=change/.34
+  }
+  s.busy=active!==undefined
+  if(s.crossed)s.status='Continue straight'
+  else if(!s.arrival||d>stopWindow)s.status=stopCue(d,car,'Watch all three approaches')
+  else if(elapsed<0)s.status='All four stopped. Wait.'
+  else if(s.busy)s.status=['Wait for the car on the right','Wait for the car on the left','Wait for the oncoming car'][active]
+  else{
+    if(car.speed===0&&!!keys.lookL!==!!keys.lookR)s.scans|=keys.lookL?1:2
+    s.status=!(s.scans&1)?'Look left again':!(s.scans&2)?'Look right again':'Go straight when clear'
+  }
+}
+
+function yieldGap(s,dt,d){
+  let conflict
+  for(const other of s.traffic){
+    const side=other.h<0?1:-1
+    other.x-=side*other.v*dt
+    other.spin-=other.v*dt/.34
+    const distance=side*(other.x-s.m.x)
+    // Account for the time needed to cross both lanes at the practice
+    // speed. A second car can be close before the first has cleared.
+    if(distance>-8&&distance<other.v*4.5+2)conflict??=other
+  }
+  s.busy=!!conflict
+  if(s.crossed)s.status='Continue straight'
+  else if(d>18)s.status='Slow for the yield sign'
+  else if(conflict)s.status=conflict===s.traffic[1]?'Wait for the second car':
+    conflict.h<0?'Yield to traffic from the right':'Yield to traffic from the left'
+  else s.status=s.car.speed*mph>12?'Slow to 12 mph or less':'Check both ways, then go'
+}
+function moveTraffic(s,dt,d,keys){
   const {m,time:t}=s, id=m.id
   const a=s.traffic[0]
-  if(s.trigger===null&&d<=(id==='bus'?18:id==='rail'?26:id==='walk'?14:17))s.trigger=t
+  if(s.trigger===null&&d<=(id==='bus'?18:id==='rail'?26:m.control==='walk'?14:17))s.trigger=t
   const elapsed=s.trigger===null?0:t-s.trigger
   if(id==='tie')return stopOrder(s,dt,d)
-  if(id==='brakes'){
+  if(id==='four')return simultaneousStop(s,dt,d,keys)
+  if(id==='gaps')return yieldGap(s,dt,d)
+  if(m.queue){
     const gap=a.z-m.z-11.5
     if(gap<=.02&&s.queueTimer===undefined)s.queueTimer=t
     const waiting=t-(s.queueTimer??t)
-    const go=waiting>=2.2
+    const go=waiting>=(m.weather==='fog'?4:2.2)
     a.brake=!go&&gap<4
     a.v=go?Math.min(8,a.v+dt*3):Math.min(5.9,Math.sqrt(2*5.2*Math.max(gap,0)))
     a.z-=a.v*dt
@@ -156,16 +238,17 @@ function moveTraffic(s,dt,d){
       warn(s,'tail','Too close to stop','Brake sooner. Watch the lead vehicle and leave room for it to stop suddenly.')
     s.busy=!go||a.z>m.z+3
     s.ahead=room
-  }else if(id==='pedgreen'){
-    s.person=5.09-elapsed*1.32
+    return
+  }else if(m.control==='walk'||id==='pedgreen'){
+    // People move from the near curb to the opposite side. Wait for the
+    // trailing edge of their body to clear the center of the road.
+    const pace=m.weather==='night'||id==='pedgreen'?1.32:1.67
+    s.person=5.09-elapsed*pace
     s.busy=s.person>-.45
   }else if(id==='order'){
     a.x=m.x+Math.max(11.3,24-t*5.4)-Math.max(0,elapsed-1.7)**2*1.35
     a.brake=elapsed<1.7&&a.x<=m.x+11.4
     s.busy=a.x>m.x-4
-  } else if(id==='walk'){
-    s.person=5.09-elapsed*1.67
-    s.busy=s.person>-.45
   } else if(id==='bus'){
     s.bus=29+Math.max(0,elapsed-7)*4
     s.busy=elapsed<7
@@ -243,13 +326,13 @@ export function updateCity(s,keys,dt,guided=true){
   s.time+=dt
   s.signalAge=c.signal?s.signalAge+dt:0
   if(m.free)return freeDrive(s,keys,dt,guided)
-  const line=m.id==='bus'?34:stopBar
+  const line=m.id==='bus'?34:m.control==='yield'?yieldLine:stopBar
   const before=c.z-m.z-bumper-line
   coachTurn(s,keys,dt,guided)
   const dx=c.x-m.x,dz=c.z-m.z
   const d=dz-bumper-line
   s.distance=d
-  moveTraffic(s,dt,d)
+  moveTraffic(s,dt,d,keys)
   if(m.weather){
     s.checks[0]=s.lamps==='low'
     if(s.lamps!=='low'&&Math.abs(c.speed)>.65)
@@ -271,11 +354,26 @@ export function updateCity(s,keys,dt,guided=true){
     nearLine(s,d)
     if(m.turn&&c.signal===m.turn&&s.signalAge>=.35)s.checks[0]=true
     if(!m.weather&&!m.turn&&(d<=15||s.stopped))s.checks[0]=true
-    if(m.id==='walk'&&c.speed*mph>17&&d<=9)warn(s,'approach','Too fast for this crossing','Ease off and prepare to stop when someone is entering the crosswalk.')
-    if(m.id==='yield'&&d<6&&d>=0&&c.speed*mph<=12)s.slowed=true
-    s.checks[1]=(m.id==='yield'?!!s.slowed:m.id==='left'||m.id==='pedgreen'?!s.busy:m.id==='flashyellow'?!!s.slowed:s.stopped)&&
-      (!['posted','green','red','walk','order','tie','bus','rail'].includes(m.id)||!s.busy)
-    if(m.id==='order'||m.id==='tie')s.checks[0]=s.stopped
+    const crossing=m.control==='walk'
+    if(crossing&&s.busy){
+      if(c.speed*mph>17&&d<=9)warn(s,'approach','Too fast for this crossing','Ease off and prepare to stop when someone is entering the crosswalk.')
+      if(s.stopped&&c.speed>.15){
+        warn(s,'yield','Wait for the pedestrian','Stay stopped until the pedestrian has cleared your half of the road.',true)
+        return
+      }
+    }
+    if(m.control==='yield'&&d<6&&d>=0&&c.speed*mph<=12)s.slowed=true
+    // An uncontrolled crosswalk can clear before a slow driver arrives.
+    // A stop sign still requires the driver's own full stop after a queue.
+    if(crossing||m.id==='left'||m.id==='pedgreen')s.checks[1]=!s.busy
+    else if(m.id==='yield'||m.id==='flashyellow')s.checks[1]=!!s.slowed
+    else if(m.id==='gaps'){
+      s.checks[0]=!!s.slowed
+      s.checks[1]=s.checks[0]&&!s.busy
+    }
+    else s.checks[1]=s.stopped&&!s.busy
+    if(m.id==='order'||m.id==='tie'||m.id==='four')s.checks[0]=s.stopped
+    if(m.id==='four')s.checks[1]&&=s.scans===3
     if(d<-.036&&before>=-.05){
       s.crossed=true
       if(!s.busy&&m.control!=='stop'&&m.control!=='yield'&&(m.control!=='light'||s.light===2||s.light===1))s.checks[1]=true
@@ -283,7 +381,8 @@ export function updateCity(s,keys,dt,guided=true){
       if(m.turn&&(c.signal!==m.turn||s.signalAge<.35))warn(s,'signal','Missing or late turn signal',`Signal ${m.turn===1?'right with E':'left with Q'} before you turn and keep it on while approaching.`)
       if((m.control==='stop'||m.control==='light'&&(s.light===0||s.light===-1))&&!s.stopped)
         warn(s,'stop','You rolled past the line','Come to a complete stop before the white line, even on an empty road. Watch your front bumper.')
-      if(m.id==='yield'&&!s.slowed)warn(s,'yield-speed','Slow down at YIELD','Reduce to a safe speed and prepare to stop. This exercise targets 12 mph or slower.')
+      if(m.control==='yield'&&!s.slowed)warn(s,'yield-speed','Slow down at YIELD','Reduce to a safe speed and prepare to stop. This exercise targets 12 mph or slower.')
+      if(m.id==='four'&&!s.busy&&s.scans!==3)warn(s,'scan','Check both sides again','While stopped, use both look controls after moving traffic has cleared.')
       if(s.busy){
         const [title,reason]={
           pedgreen:['Yield even on green','Stop and stay stopped for anyone on your half of the new road or approaching within one lane of it.'],
@@ -294,12 +393,14 @@ export function updateCity(s,keys,dt,guided=true){
           posted:['No turn on red','The sign here prohibits a right on red. Wait for a green light and check for pedestrians.'],
           green:['Red light','Stop at the line and wait until the light is green and the intersection is clear.'],
           order:['Wait your turn','The car on the right stopped first or tied with you. Let that vehicle go first.'],
+          four:['Let moving traffic clear','All four arrived together. Let the other drivers finish crossing and check both ways again.'],
+          gaps:['Wait for a safe gap',s.variant===2?'Look past the first car. A second vehicle is approaching from the right.':'Check both ways and yield to closely approaching traffic from the right.'],
           tie:['Wait your turn',s.variant===1?'The blue car stopped first, even though it came from the left. Wait for it to clear.':'You stopped together. Yield to the driver on your right and wait for the intersection to clear.'],
           left:['Oncoming traffic has priority','A circular green is not a protected left arrow. Yield before turning across approaching traffic.'],
           red:['Yield before turning','A red light requires a full stop. A right turn is optional, and only after yielding to everyone already moving through.'],
           yield:['You failed to yield','Even without a STOP sign, you must let closely approaching traffic go first.']
-        }[m.id]||['Wait until clear',m.note]
-        if(m.id!=='tie'||s.stopped)warn(s,'yield',title,reason,['bus','rail','walk','pedgreen'].includes(m.id))
+        }[crossing?'walk':m.queue?'brakes':m.id]||['Wait until clear',m.note]
+        if(!['tie','four'].includes(m.id)||s.stopped)warn(s,'yield',title,reason,crossing||['bus','rail','pedgreen'].includes(m.id))
       }
       if(!s.errors.length)praise(s,'Clear to proceed',m.turn?'Follow the arrows through the turn.':'Continue straight in your lane.')
     }
@@ -326,13 +427,21 @@ export const advanced=[
     'A flashing yellow means proceed with caution. Slow down and check both ways. You do not have to stop if it is safe to proceed.',100,0,{sign:'yellowFlash',flash:1}),
   lesson('blackout','Signal outage','light',['Identify the dark signal',stops,through],
     'With the signals out in all directions, treat the junction as a four-way stop unless an officer directs you otherwise. Yield to pedestrians and wait your turn.',0,100,{sign:'darkSignal',flash:-1}),
-  lesson('night','Night driving','stop',['L  Switch on low beams',stops,through],
+  lesson('night','Night driving','stop',['Turn on low beams',stops,through],
     'Use headlights from half an hour after sunset until half an hour before sunrise, in rain and when visibility is limited. Dim high beams within 500 ft of approaching traffic or 200 ft behind another vehicle.',100,0,{start:61,weather:'night',sign:'stopAhead'}),
-  lesson('fog','Driving in fog','stop',['L  Switch on low beams','Slow down and stop at the line',through],
+  lesson('fog','Driving in fog','stop',['Turn on low beams','Slow down and stop at the line',through],
     'High beams reflect off fog and make it harder to see. Use low beams and reduce speed until you can stop within the distance you can see. Leave extra space.',0,100,{start:64,weather:'fog',sign:'stop'}),
   lesson('brakes','Sudden braking','stop',['Leave a safe following gap','Stop behind the car, then at the line',through],
-    'Watch the vehicle ahead and what is happening beyond it. Leave room to stop if it brakes suddenly. Practice leaving a three-second cushion before braking. Each driver must stop separately at the line.',0,0,{start:78,sign:'stopAhead'}),
+    'Watch the vehicle ahead and what is happening beyond it. Leave room to stop if it brakes suddenly. Practice leaving a three-second cushion before braking. Each driver must stop separately at the line.',0,0,{start:78,queue:true,sign:'stopAhead'}),
+  lesson('nightwalk','Night crossing','walk',['Turn on low beams','Stop for the pedestrian','Go when your side is clear'],
+    'At night, slow down so you can stop within the area your low beams light. Stop and stay stopped while the pedestrian is on your half of the road. Check both sides before moving.',0,100,{start:61,weather:'night',sign:'pedestrian'}),
+  lesson('fogqueue','Brake lights in fog','stop',['Turn on low beams','Leave room and stop at the line',through],
+    'Use low beams in fog. Slow down when tail lights appear and allow extra space. After the car ahead pulls away, make your own full stop before the white line.',0,0,{start:78,weather:'fog',queue:true,sign:'stopAhead'}),
   lesson('tie','Who goes first?','stop',[stops,'Check who stopped first',through],
-    'The other car’s arrival changes each time. Whoever stops first generally goes first. If you stop together, yield to the driver on your right. Check for pedestrians and wait for moving traffic to clear.',0,0,{sign:'allWay'})
+    'The other car’s arrival changes each time. Whoever stops first generally goes first. If you stop together, yield to the driver on your right. Check for pedestrians and wait for moving traffic to clear.',0,0,{sign:'allWay'}),
+  lesson('four','Four cars at once','stop',[stops,'Wait, then look left and right',through],
+    'All four cars stop together. Each driver has someone on the right. Watch who moves, let them clear and check for pedestrians. Use both look controls again while stopped. Proceed cautiously once the others are waiting.',0,0,{sign:'allWay'}),
+  lesson('gaps','Finding a safe gap','yield',['Slow down at YIELD','Check for a second vehicle',through],
+    'Traffic changes each drive. Slow down, check both ways and stop if needed. Another car may approach from the opposite side. If the road is clear, continue at a safe speed. This exercise targets 12 mph or less on approach.',100,100,{sign:'yield'})
 ]
 export const course=[...lessons,highway,hov,solo,move,circle,...advanced]

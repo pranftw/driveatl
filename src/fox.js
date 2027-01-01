@@ -14,7 +14,7 @@ function blade(){
     c.strokeRect(19,18,w-38,h-36)
     c.textAlign='center'
     c.textBaseline='middle'
-    c.font='900 254px Arial, sans-serif'
+    c.font='900 254px Geist'
     for(const [i,ch] of [...'FOX'].entries()){
       c.save()
       c.translate(w/2,224+i*301)
@@ -58,11 +58,11 @@ function marquee(){
     c.fillStyle='#fff4c9'
     c.fillRect(0,0,w,h)
     c.fillStyle='#201d24'
-    c.font='bold 67px Arial, sans-serif'
+    c.font='bold 67px Geist'
     c.textAlign='center'
     c.fillText('THE FABULOUS FOX',w/2,84,w-60)
-    c.font='bold 41px Arial, sans-serif'
-    c.fillText('A T L A N T A    •    1 9 2 9',w/2,139)
+    c.font='bold 41px Geist'
+    c.fillText('ATLANTA • 1929',w/2,139)
     for(const y of [0,h-18]){
       c.fillStyle='#d85521'
       c.fillRect(0,y,w,18)

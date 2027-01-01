@@ -1,3 +1,4 @@
+import {paintSkyline} from './studyArt.js'
 // Fictional Atlanta situations. Local names establish the setting. Controls,
 // markings and timing describe the exercise, not conditions at a real junction.
 function scene(id,topic,place,sign,source,question,choices,answer,explanation){
@@ -24,15 +25,15 @@ export const cityCalls=[
     'A loading school bus faces you across a raised concrete median. No children are crossing your side. Must you stop for the bus?',
     ['No, continue cautiously on your separate roadway','Yes, because the red lights are visible','Only if you are in the left lane'],0,
     'A physical median separates opposing traffic. Remain alert for children. A painted center turn lane would change the answer.'),
-  scene('exit','highway','Downtown Connector','exit','s8',
-    'Your passenger calls out the exit just as the solid white triangle starts. The next car is a long way back.',
+  scene('exit','highway','Downtown Connector','exitSplit','s8',
+    'Your passenger calls out the exit just as the striped white triangle starts. The next car is a long way back.',
     ['Cut across the paint while the gap is open','Stop and wait for a wider gap','Continue to the next exit'],2,
     'The striped triangle separates two paths. A gap does not make it a travel lane. Miss the exit and reroute safely.'),
   scene('gate','highway','I-75 South','expressClosed','s5',
     'You have a valid Peach Pass. The reversible express lane gate is closing, but the driver ahead slipped through.',
     ['Follow before the arm drops','Stay in the general lanes','Enter if no cars are coming toward you'],1,
     'A pass does not override the gate. Never enter a reversible express lane when the gate is closed or closing.'),
-  scene('hov','highway','I-85','hovSolid','s8',
+  scene('hov','highway','I-75/85 Connector','hovSolid','s8',
     'Your car qualifies for the HOV lane. It is clear to the left and traffic ahead has stopped. May you cross the two solid white lines?',
     ['Wait for a designated opening with a dashed line','Move over after signaling','Cross while traffic is stopped'],0,
     'Occupancy and access are separate checks. Use a marked entry, then signal and check for a safe gap.'),
@@ -148,22 +149,15 @@ export function drawScore(canvas,day,marks){
   const c=canvas.getContext('2d')
   canvas.width=1200
   canvas.height=630
-  const ink='#f3f4f5',paper='#1c1e21',accent='#ff671a'
+  const ink='#f1f2f1',paper='#1d2023',accent='#ffa46c'
   function box(x,y,w,h,color=ink){
     c.fillStyle=color
     c.fillRect(x,y,w,h)
   }
   function type(text,x,y,size,weight=700,color=ink){
-    c.font=weight+' '+size+'px Geist, Arial, sans-serif'
+    c.font=weight+' '+size+'px Geist'
     c.fillStyle=color
     c.fillText(text,x,y)
-  }
-  function shape(points,color=ink){
-    c.fillStyle=color
-    c.beginPath()
-    for(const [x,y] of points)c.lineTo(x,y)
-    c.closePath()
-    c.fill()
   }
   box(0,0,1200,630,paper)
   // Small Georgia peach next to the wordmark.
@@ -181,16 +175,16 @@ export function drawScore(canvas,day,marks){
   c.fill()
   type('DriveATL',111,79,42)
   c.textAlign='right'
-  type(displayDate(day),1144,79,36,500,'#a9adb4')
+  type(displayDate(day),1144,79,36,500,'#b0b6ba')
   c.textAlign='left'
-  box(56,110,1088,3)
-  type('Atlanta daily challenge',56,202,42)
+  box(56,110,1088,2,'#586166')
+  type('Atlanta daily challenge',54,202,42,650)
   const score=marks.filter(Boolean).length
-  type(score,44,459,280)
-  type('/5',54+c.measureText(score).width,459,166,700,'#a9adb4')
+  type(score,44,453,280)
+  type('/5',54+c.measureText(score).width,453,166,700,'#b0b6ba')
   marks.forEach((hit,i)=>{
     const x=56+77*i
-    box(x,519,58,58,hit?ink:'#393c41')
+    box(x,519,58,58,hit?ink:'#3a4044')
     c.strokeStyle=hit?paper:ink
     c.lineWidth=6
     c.beginPath()
@@ -198,33 +192,5 @@ export function drawScore(canvas,day,marks){
     else{c.moveTo(x+16,535);c.lineTo(x+42,561);c.moveTo(x+42,535);c.lineTo(x+16,561)}
     c.stroke()
   })
-  // A simplified skyline and a pair of converging center lines.
-  c.beginPath()
-  c.arc(852,367,172,0,Math.PI*2)
-  c.fillStyle=accent
-  c.fill()
-  for(const [x,w,h] of [[496,51,28],[556,63,42],[625,46,79],[692,75,140],[839,91,96],[939,54,136],[1010,66,43],[1105,39,31]])
-    box(x,453-h,w,h,'#555a60')
-  box(751,258,63,195)
-  box(761,238,43,24)
-  box(768,216,29,23)
-  shape([[768,216],[783,175],[797,216]])
-  box(781,148,4,32)
-  for(let x=760;x<813;x+=10)box(x,270,3,149,'#777')
-  shape([[890,453],[890,304],[923,258],[956,304],[956,453]])
-  for(let y=308;y<426;y+=11)box(895,y,56,3,'#777')
-  box(655,353,58,100)
-  box(651,348,66,6)
-  box(671,338,26,10)
-  box(1006,368,44,85)
-  box(980,389,96,64)
-  box(555,414,50,39)
-  box(496,449,648,5)
-  shape([[797,453],[836,453],[1144,577],[496,577]])
-  shape([[815,453],[818,453],[829,577],[804,577]],accent)
-  for(const sign of [-1,1]){
-    for(const [a,b] of [[9,14],[23,30],[43,57],[80,111]]){
-      shape([[a*.99,a],[a*1.08,a],[b*1.08,b],[b*.99,b]].map(([x,y])=>[816+sign*x,y+453]),paper)
-    }
-  }
+  paintSkyline(c,500,170,644,407)
 }

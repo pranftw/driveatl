@@ -89,10 +89,10 @@ let plate,shadow
 function contactPatch(parent){
   if(!shadow){
     shadow=paintText((ctx,w,h)=>{
-      ctx.fillStyle='#100d1c'
+      ctx.fillStyle='#161623'
       for(let i=0;i<35;i++){
         const s=i/35
-        ctx.globalAlpha=.088*(1-s*.9)
+        ctx.globalAlpha=.081*(1-s*.9)
         ctx.beginPath()
         const x=w*(.216-.195*s),y=h*(.146-.14*s),r=11+27*s
         ctx.moveTo(x+r,y)
@@ -218,14 +218,14 @@ function georgiaPlate(){
     c.beginPath();c.moveTo(259,78);c.bezierCurveTo(171,39,122,173,247,213)
     c.bezierCurveTo(354,192,374,50,259,78);c.fill()
     c.fillStyle='#588552';c.beginPath();c.ellipse(236,65,31,10,.47,0,Math.PI*2);c.fill()
-    c.fillStyle='#173f35';c.textAlign='center';c.font='bold 46px Georgia, serif';c.fillText('GEORGIA',256,51)
-    c.font='bold 142px Arial, sans-serif';c.fillStyle='#15213a';c.fillText('ATL  101',256,188,451)
-    c.font='bold 33px Arial, sans-serif';c.fillText('F U L T O N',256,236)
+    c.fillStyle='#173f35';c.textAlign='center';c.font='bold 46px Geist';c.fillText('GEORGIA',256,51)
+    c.font='bold 142px Geist';c.fillStyle='#15213a';c.fillText('ATL 101',256,188,451)
+    c.font='bold 33px Geist';c.fillText('FULTON',256,236)
     for(const x of [89,423])for(const y of [23,234]){
       c.beginPath();c.arc(x,y,6,0,Math.PI*2);c.fill()
     }
     c.fillStyle='#f1bb35';c.fillRect(435,16,60,30)
-    c.font='bold 24px Arial';c.fillStyle='#183448';c.fillText('27',465,40)
+    c.font='bold 24px Geist';c.fillStyle='#183448';c.fillText('27',465,40)
   },512,256)
   plate.transparent=false
   return plate

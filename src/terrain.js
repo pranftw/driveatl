@@ -34,12 +34,12 @@ export function asphalt(){
     vec3 wear=texture2D(map,vec2(1.-vMapUv.y,vMapUv.x)*.7).rgb;
     vec3 grain=clamp(fine*.69+wear*.31, .03,.32);
     float grey=dot(grain,vec3(.3,.58,.12));
-    diffuseColor.rgb*=mix(vec3(.115,.124,.143),vec3(grey)*vec3(.88,.94,1.04),.74);`)
+    diffuseColor.rgb*=mix(vec3(.115,.124,.143),vec3(grey)*vec3(.88,.94,1.04),.65);`)
  }
  return mat
 }
 export function lawn(){
  const mat=surface(field,22)
- mat.color.setRGB(1.12,1.25,.99)
+ mat.color.setRGB(1.11,1.29,1.02)
  return mat
 }

@@ -50,9 +50,65 @@ test('Flashing yellow allows a cautious crossing without stopping',()=>{
   assert.equal(s.stopped,false)
 })
 test('An early stop does not leave the lead car parked forever',()=>{
-  const s=replay('brakes',true,{early:true}).s
-  passed(s)
-  assert.ok(s.time<32)
+  for(const id of ['brakes','fogqueue']){
+    const s=replay(id,true,{early:true}).s
+    passed(s)
+    assert.ok(s.time<32)
+  }
+})
+for(const assist of [true,false]){
+  test('Night and fog require low beams even after a perfect yield, assist '+assist,()=>{
+    for(const id of ['nightwalk','fogqueue']){
+      const s=replay(id,assist,{noLights:true}).s
+      fault(s,'beams')
+      assert.deepEqual(s.checks,[false,true,true])
+      assert.deepEqual(s.errors.map(e=>e.id),['beams'])
+    }
+  })
+  test('An occupied night crossing requires staying stopped, assist '+assist,()=>{
+    const s=replay('nightwalk',assist,{cutsIn:true}).s
+    assert.equal(s.stopped,true)
+    assert.ok(s.person>0)
+    assert.deepEqual(s.traffic,[])
+    fault(s,'yield')
+    const rushed=replay('nightwalk',assist,{roll:true}).s
+    fault(rushed,'approach')
+    fault(rushed,'yield')
+    assert.equal(rushed.impact,true)
+  })
+  test('A clear crossing allows a cautious approach, a cleared queue still requires a stop, assist '+assist,()=>{
+    const slow={roll:true,speed:6}
+    for(const id of ['walk','nightwalk']){
+      const s=replay(id,assist,slow).s
+      assert.equal(s.stopped,false)
+      passed(s)
+    }
+    const s=replay('fogqueue',assist,slow).s
+    assert.deepEqual(s.errors.map(e=>e.id),['stop'])
+    fault(s,'stop')
+  })
+  test('Following too closely in fog can cause a collision, assist '+assist,()=>{
+    const s=replay('fogqueue',assist,{roll:true}).s
+    assert.equal(s.traffic.length,1)
+    assert.equal(s.traffic[0].brake,true)
+    assert.deepEqual(s.errors.map(e=>e.id),['tail','collision'])
+    assert.equal(s.impact,true)
+  })
+}
+test('A stop behind the car in fog does not replace the driver’s own stop at the sign',()=>{
+  const s=start(routeById('fogqueue'))
+  press(s,'lights')
+  press(s,'forward')
+  const drive=()=>tick(s,{forward:s.car.speed<5.36},.01,true)
+  for(let i=0;i<1500&&!(s.ahead<11);i++)drive()
+  assert.ok(s.traffic[0].brake)
+  for(let i=0;i<1000&&s.busy;i++)tick(s,{brake:true},.01,true)
+  assert.equal(s.busy,false)
+  assert.equal(s.car.speed,0)
+  assert.equal(s.stopped,false)
+  assert.deepEqual(restore(JSON.parse(JSON.stringify(s))),s)
+  for(let i=0;i<1500&&!s.done&&!s.impact;i++)drive()
+  assert.deepEqual(s.errors.map(e=>e.id),['stop'])
 })
 test('Cycling high beams in fog is distinct from using low beams',()=>{
   const s=start(routeById('fog'))
@@ -154,6 +210,7 @@ test('Backing away from the stop bar requires a new stop',()=>{
   assert.ok(s.stopped)
   run(s,['backward'],2)
   assert.equal(s.stopped,false)
+  run(s,['brake'],1)
   run(s,['forward'],4)
   fault(s,'stop')
 })
@@ -226,3 +283,28 @@ test('An assisted crossing must finish before the dashed line ends',()=>{
   fault(s,'hov-line')
   assert.ok(s.done)
 })
+
+for(const assist of [true,false]){
+  test('Exit 249D requires the rightmost through lane before the exit lane opens, assist '+assist,()=>{
+    // Same exit entry, signals, mirror and shoulder checks. Change only
+    // when the learner leaves the middle lane. At 901 m the vehicle is
+    // still straddling the through lanes as the exit opens at 920 m.
+    const exitAfter=at=>replay('solo',assist,{shifts:[[at,'R'],[995,'R']]}).s
+    const ready=exitAfter(864)
+    passed(ready)
+    assert.ok(ready.road.exitReady&&ready.road.exited)
+    const late=exitAfter(901)
+    assert.ok(late.done&&late.road.exited)
+    assert.equal(late.road.exitReady,false)
+    assert.equal(late.checks[1],false)
+    assert.equal(late.passed,false)
+    assert.deepEqual(late.errors.map(e=>e.id),['exit-position'])
+  })
+  test('Staying on the freeway after missing the approach never earns a late-cut penalty, assist '+assist,()=>{
+    const missed=replay('solo',assist,{shifts:[]}).s
+    fault(missed,'miss')
+    assert.equal(missed.road.exitReady,false)
+    assert.ok(!missed.errors.some(e=>e.id==='exit-position'))
+    assert.match(missed.status,/next exit/)
+  })
+}

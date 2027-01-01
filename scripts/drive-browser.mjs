@@ -40,6 +40,8 @@ async function browserReplays(){
     ['tie',false,{variant:2,roll:true}],
     ['hov',true,{shifts:[[100,'L'],[700,'R']]}],['hov',false,{noLook:true}],
     ['solo',true,{shifts:[[210,'L'],[325,'R'],[500,'R'],[962,'R']]}],
+    ['solo',true,{shifts:[[901,'R'],[995,'R']]}],
+    ['solo',false,{shifts:[[901,'R'],[995,'R']]}],['solo',true,{shifts:[]}],
     ['brakes',true,{early:true}],
     ['pedgreen',true,{roll:true}],['blackout',true,{roll:true}],
     ['flashred',true,{roll:true}],['brakes',true,{roll:true}],
@@ -48,7 +50,8 @@ async function browserReplays(){
     ['parallel',true,{noSignal:true}],['turnabout',true,{noLook:true}],
     ['reverse',false,{noLook:true}],['back',true,{noLook:true}]
   ]
-  for(const [id,assist,options] of cases){
+  const selected=process.env.FREEWAY_ONLY?cases.filter(([id])=>['highway','hov','solo','move'].includes(id)):cases
+  for(const [id,assist,options] of selected){
     const {actions,s:expected}=replay(id,assist,options)
     const result=await page.evaluate(({id,assist,actions,variant})=>{
       const t=window.driveTest
@@ -69,9 +72,9 @@ async function browserReplays(){
     else if(!options)assert.equal(result.passed,true,id)
     console.log(id,assist?'guided':'manual',result.passed?'clean':result.errors.join(',')||'crossed')
   }
-  await keyboardStops(page)
+  if(!process.env.FREEWAY_ONLY)await keyboardStops(page)
   assert.deepEqual(errors,[])
-  console.log(cases.length+' browser replays verified in '+browser.browserType().name())
+  console.log(selected.length+' browser replays verified in '+browser.browserType().name())
   await page.close()
   if(!isWebkit&&process.env.TOUCH)await driveByTouch(browser,url.href)
 }

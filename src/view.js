@@ -1,6 +1,7 @@
 import {createMidtown} from './midtownView.js'
 import {createYard} from './yardView.js'
 import * as T from 'three'
+import {daylight,air,finishSurfaces} from './atmosphere.js'
 import {createCity} from './city.js'
 import {policeCar} from './moveOver.js'
 import {createWeather} from './weather.js'
@@ -15,8 +16,8 @@ const compact=!!globalThis.matchMedia?.('(pointer: coarse)').matches
 function makeScene(highway){
   const scene=new T.Scene()
   scene.background=new T.Color(0x96d3fd)
-  const hemi=new T.HemisphereLight(0xd6e7fa,0xc3c4cc,1.62)
-  const sun=new T.DirectionalLight(0xffedcf,3.12)
+  const hemi=new T.HemisphereLight(daylight.sky,daylight.ground,daylight.ambient)
+  const sun=new T.DirectionalLight(daylight.sun,daylight.intensity)
   sun.castShadow=true
   Object.assign(sun.shadow.camera,{left:-37,right:37,top:37,bottom:-37,near:5,far:164})
   sun.shadow.mapSize.setScalar(1536)
@@ -24,6 +25,7 @@ function makeScene(highway){
   sun.shadow.normalBias=.026
   scene.add(hemi,sun,sun.target)
   const world=highway?highway(scene):createCity(scene)
+  if(scene.fog)scene.fog.color.setHex(air)
   const street=highway?null:roads(scene)
   const weather=highway?null:createWeather(scene,sun,hemi)
   // On a phone, directional shadows capture the static neighborhood. Vehicles
@@ -33,7 +35,7 @@ function makeScene(highway){
     if(compact)obj.root.traverse(o=>{o.castShadow=false})
     return obj
   }
-  const player=vehicle(0xb5c3ca,true)
+  const player=vehicle(0xb6c4cb,true)
   const crowd=[]
   const guide=group(scene)
   const arrow=new T.Shape()
@@ -48,7 +50,9 @@ function makeScene(highway){
   }
   // Construct actors only when their lesson is first selected.
   const actors={}
+  let prepared=false
   function setup(s){
+    prepared=false
     if(s.police)actors.patrol??=policeCar(scene)
     if(s.bus!==undefined)actors.bus??=schoolBus(scene)
     if(s.person!==undefined)actors.person??=pedestrian(scene)
@@ -122,12 +126,14 @@ function makeScene(highway){
       model.root.visible=car.visible!==false&&Math.hypot(c.x-car.x,c.z-car.z)<170
       if(model.root.visible)model.update(car,t)
     })
+    if(!prepared){finishSurfaces(scene);prepared=true}
     return shadowMoved
   }
   return {scene,update,setup}
 }
 export function createView(canvas){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+  renderer.outputColorSpace=T.SRGBColorSpace
   renderer.shadowMap.enabled=true
   renderer.shadowMap.autoUpdate=!compact
   renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -138,7 +144,10 @@ export function createView(canvas){
   const resize=()=>{
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
-    const ratio=Math.min(2,devicePixelRatio,Math.sqrt(3200000/(w*h)))*scale
+    // Supersample fine lettering and parking stripes on small 1x screens.
+    // Large screens stay inside the same total pixel budget.
+    const desired=scale<1?devicePixelRatio:Math.max(devicePixelRatio,Math.min(2,Math.sqrt(1500000/(w*h))))
+    const ratio=Math.min(3,desired,Math.sqrt(3300000/(w*h)))*scale
     if(w===lastW&&h===lastH&&lastRatio===ratio)return
     if(ratio!==lastRatio)renderer.setPixelRatio(ratio)
     lastW=w;lastH=h;lastRatio=ratio
@@ -158,11 +167,15 @@ export function createView(canvas){
     },
     quality(small){scale=small?.67:1;renderer.shadowMap.enabled=!small;resize();snap=true},
     draw(s,view,keys,dt,assist){
-      followCamera(camera,s.car,view,keys,dt,snap||!!s.wrapped||view!==priorView)
+      followCamera(camera,s.car,view,keys,dt,snap||!!s.wrapped||view!==priorView,!s.m.highway&&!s.m.lot&&!s.m.midtown)
       if(s.m.lot&&view===2){
         const {x,z,h}=s.car
         const depth=(keys.rear?2.3:0)+(compact&&camera.aspect<.94?1.6:0)
-        camera.position.set(x-Math.sin(h)*depth,Math.max(15,11/camera.aspect),z+Math.cos(h)*depth+.55)
+        // Keep the whole bay visible on phones. As the car reverses into
+        // the space, ease the framing back onto the center of the vehicle.
+        const portrait=T.MathUtils.clamp((1-camera.aspect)*3,0,1)
+        const offset=s.m.id==='reverse'?portrait*Math.max(0,3.65-x*.5):0
+        camera.position.set(x+offset-Math.sin(h)*depth,Math.max(15,11/camera.aspect),z+Math.cos(h)*depth+.55)
         camera.rotation.set(-Math.PI/2+.033,0,0,'YXZ')
       }
       const shadowMoved=active.update(s,view,keys,assist)

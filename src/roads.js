@@ -1,47 +1,26 @@
 import {asphalt,lawn} from './terrain.js'
 export {asphalt}
 import * as T from 'three'
-import {box, mesh, batch, label, group, paintText} from './models.js'
-import {signSVG} from './signs.js'
+import {box, mesh, batch, group} from './models.js'
+import {roadPlate,streetBlade} from './signGeometry.js'
 export const grid=[-100,0,100,200]
 export const avenues=['Spring St NW','Peachtree St NE','Piedmont Ave NE','Juniper St NE']
 export const streets=['14th St NE','10th St NE','5th St NE','North Ave NE']
 const white=0xe6e3d9,iron=0x606971,yellow=0xe9b44a, lineY=.013
-const textures={}
-export function signMaterial(id,back=false){
-  const key=id+(back?'Back':'')
-  if(textures[key])return textures[key]
-  const img=new Image(), map=new T.Texture(img)
-  map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=8
-  map.minFilter=T.LinearMipmapLinearFilter
-  img.onload=()=>{map.needsUpdate=true;window.dispatchEvent(new Event('signready'))}
-  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(signSVG(id))
-  const mat=new T.MeshBasicMaterial({map,alphaTest:.45,color:back?0x8794a3:0xffffff})
-  if(back)mat.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','diffuseColor.a *= texture2D(map,vMapUv).a;')
-  }
-  return textures[key]=mat
-}
+
 export function sign(parent,id,x,z,y=2.38,size=1.35,pole=true){
   if(pole){
-    box(parent,iron,x,y*.5,z,.067,y,.072)
-    box(parent,0xa4a8aa,x-.018,y*.5,z+.037,.026,y,.006)
+    const top=id.startsWith('speed')?y-size*.46:y
+    box(parent,iron,x,top*.5,z,.067,top,.072)
+    box(parent,0xa4a8aa,x-.018,top*.5,z+.037,.026,top,.006)
     box(parent,0x60615d,x,.169,z,.116,.177,.116)
   }
-  label(parent,signMaterial(id),x,y,z+.05,size,size)
-  label(parent,signMaterial(id,true),x,y,z-.05,size,size).rotation.y=Math.PI
+  return roadPlate(parent,id,x,y,z+.05,size)
 }
 function streetName(parent,name,x,z){
-  const key='st-'+name
-  const face=textures[key]??=paintText((ctx,w,h)=>{
-    ctx.fillStyle='#146747';ctx.fillRect(0,0,w,h)
-    ctx.strokeStyle='#f5fff9';ctx.lineWidth=4;ctx.strokeRect(4,4,w-8,h-8)
-    ctx.fillStyle='#fff';ctx.font='bold 60px Arial';ctx.textAlign='center';ctx.fillText(name,w/2,h*.73,w-42)
-  },512,103)
   box(parent,iron,x,1.51,z,.082,3.02,.082)
   box(parent,0x135840,x,2.87,z,2.68,.55,.075)
-  label(parent,face,x,2.87,z+.05,2.68,.55)
+  streetBlade(parent,name,x,2.87,z+.05,2.68,.55)
 }
 export function signal(parent,x,z){
   const base=group(parent,x,5.45,z)
@@ -128,7 +107,7 @@ export function roads(scene){
       j.entries.forEach((side,i)=>{
         side.stop.visible=j.type==='stop'
         side.lights.visible=j.type==='light'
-        side.bar.visible=side.lights.visible||side.stop.visible||((j.type==='yield'||j.type==='walk')&&i%2===0)
+        side.bar.visible=side.lights.visible||side.stop.visible||(j.type==='walk'&&i%2===0)
         side.marks.visible=j.type!=='rail'
       })
     }
@@ -143,6 +122,10 @@ export function roads(scene){
       sign(extras,'yield',5.69,9,2.5,1.72)
       const other=group(extras);other.rotation.y=Math.PI
       sign(other,'yield',5.69,9,2.5,1.72)
+      for(const side of [1,-1])for(let i=0;i<7;i++){
+        const triangle=mesh(extras,yieldTriangle,white,side*(.48+i*.61),lineY,side*(yieldLine-.75))
+        if(side<0)triangle.rotation.y=Math.PI
+      }
     }
     if(m.id==='school'||m.id==='work'){
       sign(extras,m.id==='school'?'school':'roadWork',5.68,54,2.65,1.73)
@@ -176,6 +159,12 @@ export function roads(scene){
   }
   return {setup,update}
 }
+// MUTCD 3B.19. Place the base four feet beyond the crosswalk and the
+// points toward approaching vehicles. Grade at the near edge of the row.
+export const yieldLine=9.95
+const yieldTriangle=new T.BufferGeometry()
+yieldTriangle.setAttribute('position',new T.Float32BufferAttribute([-.25,0,0, 0,0,.75, .25,0,0],3))
+yieldTriangle.computeVertexNormals()
 export function freeControl(x,z){return ((x+z)/100)%2===0?'light':'stop'}
 export function freeLight(time,ns){
   const t=(time+(ns?0:13))%26

@@ -133,7 +133,10 @@ function crossLine(s, lane) {
     praise(s, 'Merged into traffic', 'Keep at least three seconds behind the car ahead.')
   }
   r.exited = lane === 3 && d >= exit
-  if (r.exited) praise(s, 'Exit 249D', 'Brake gently in the exit lane. Aim for 30 mph before the bend.')
+  if (r.exited && !r.exitReady) {
+    warn(s, 'exit-position', 'Set up for the exit earlier',
+      'This drill asks you to be fully in the rightmost through lane before the exit lane opens. Move one lane at a time when safe. If you cannot get over safely, continue to the next exit.')
+  } else if (r.exited) praise(s, 'Exit 249D', 'Ease off once fully in the exit lane. Aim for 30 mph before the bend.')
   r.lane = lane
   r.pending = null
   if (!r.shift) c.signal = 0
@@ -207,6 +210,17 @@ function checkRoad(s) {
     warn(s, 'hov-line', 'Double solid white lines', 'Stay in your lane until the dashed opening. If you miss it, keep going and use the next opening.')
   }
   if (c.x < 1.22) return warn(s, 'median', 'Median barrier', 'Keep the solid yellow line on your left and all wheels in your lane.', true)
+  // DDS §8 says to prepare on the side of the signed exit. The start of
+  // the dashed deceleration lane is this exercise's checkpoint, not a
+  // statutory distance. Do not penalize waiting for a safe gap. Assess
+  // the approach only if the learner actually attempts to take this exit.
+  if (d >= exit && !s.m.move && (!s.m.hov || s.m.solo)) {
+    if (r.exitReady === undefined) {
+      const halfWidth = Math.abs(Math.cos(c.h)) + 2.21 * Math.abs(Math.sin(c.h))
+      r.exitReady = r.exited || (r.lane === 2 && Math.abs(c.x - laneX(2, d)) + halfWidth <= 2)
+    }
+    if (c.x < 8.5) r.exitReady = false
+  }
   if (d >= fork && !r.exited) return warn(s, 'miss', 'Exit missed', 'Continue to the next exit in real traffic. Never reverse or cut across the striped triangle.', true)
   const edge = d < taper ? 16.5 : d < end ? 16.5 - (d - taper) / 15 : d < exit ? 12.5 : rampX(d) + 2
   if (c.x > edge - .75) {
@@ -247,6 +261,8 @@ function guidance(s, assist) {
   const d = -c.z, speed = c.speed * mph
   s.distance = !r.merged ? (d < join ? join : taper) - d : r.exited ? finish - d : Math.max(0, exit - d)
   if (r.shift) return 'Stay alert as you move over'
+  if (!r.exited && (r.exitReady === false || d > fork - 32 && c.x <= 11.5))
+    return 'Stay on the freeway · Take the next exit'
   if (!r.merged) {
     if (speed < 35) return s.cruise ? 'Matching traffic · 50 mph' : 'W · Accelerate or F · Cruise at 50'
     return shiftTip(s, -1, assist, d >= join)
@@ -258,9 +274,13 @@ function guidance(s, assist) {
     return d < posted30 ? '30 mph advisory · Curve ahead' : '30 mph limit · Stay in lane'
   }
   if (s.gap !== null && s.gap < 3) return 'Ease off · ' + s.gap.toFixed(1) + ' s gap'
-  if (d >= 690 && r.lane < 2) return shiftTip(s, 1, assist, true)
+  if (d >= 510 && r.lane < 2) {
+    if (exit - d < 36 * (2 - r.lane)) return 'Stay on the freeway · Take the next exit'
+    if (c.signal !== 1) return 'Exit 249D · Get right when safe'
+    return shiftTip(s, 1, assist, true)
+  }
   if (d >= 819) return shiftTip(s, 1, assist, d >= exit)
-  if (d >= 685) return 'Exit 249D on right · ' + toFeet(exit - d)
+  if (d >= 510) return 'Stay in the right lane · Exit in ' + toFeet(exit - d)
   if (speed < 40) return 'Match traffic · F for 50 mph'
   return s.gap === null ? 'Road clear · Keep a 3 s gap' : 'Gap ' + s.gap.toFixed(1) + ' s · Keep 3 s or more'
 }
@@ -288,11 +308,11 @@ function hovPractice(s, assist) {
   const d = -c.z
   if (m.solo) {
     if (d >= close && !s.errors.some(e=>e.id === 'hov-solo')) s.checks[0] = true
-    if (d >= close && r.lane === 2) s.checks[1] = true
+    if (d >= close) s.checks[1] = r.exitReady ?? (r.lane === 2)
     s.checks[2] = r.exited
     s.distance = Math.max(0, exit - d)
     if (r.lane === 1 && !r.shift && d < close) s.status = 'Solo driver. Stay out of HOV.'
-    else if (r.lane < 2 && !r.shift) s.status = shiftTip(s, 1, assist, true)
+    else if (r.lane < 2 && !r.shift && d < 510) s.status = shiftTip(s, 1, assist, true)
     else s.status = guidance(s, assist)
     if (d < finish) return
   } else {
@@ -332,7 +352,7 @@ export function updateHighway(s, keys, dt, assist = true) {
   }
   s.status = guidance(s, assist)
   if (-s.car.z >= finish) {
-    s.checks[2] = true
+    s.checks[2] = !!s.road.exitReady && s.road.exited
     if (!s.checks[1]) warn(s, 'pace', 'Practice a steady gap', 'Stay near traffic speed, at least 40 mph here, with a three-second gap for four seconds.')
     s.done = true
     s.passed = !s.errors.length && s.checks.every(Boolean)

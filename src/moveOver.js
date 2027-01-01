@@ -96,7 +96,7 @@ function decal() {
     ctx.fillRect(0, h - 19, w, 12)
     ctx.fillRect(0, 7, w, 12)
     ctx.textAlign = 'center'
-    ctx.font = 'italic 900 98px Arial, sans-serif'
+    ctx.font = '900 98px Geist'
     ctx.fillStyle = '#192843'
     ctx.fillText('POLICE', w / 2, h - 27, w - 20)
   })

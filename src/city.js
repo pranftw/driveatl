@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import {skylineMaterial} from './atmosphere.js'
+import {distantTrees,species} from './grove.js'
 
 const { PI, sin, cos } = Math
 const white = 0xebe9e2
@@ -33,7 +35,7 @@ function boughs(simple=false){
   // The bark coordinates lie above the unit UV square, distinct from walls.
   function limb(segments,n=5){
     if(simple)n=4
-    else if(n===8){
+    else if(n>=5){
       // Ease the silhouette between bends in the trunk at street level.
       const points=[segments[0]]
       for(let i=1;i<segments.length-1;i++){
@@ -106,13 +108,14 @@ function branchCards(n=39){
     const right=new THREE.Vector3(-sin(angle),0,cos(angle))
     const up=right.clone().cross(normal)
     const origin=normal.clone().multiplyScalar(.64+random()*.256)
-    const radius=(n<20?.49:.34)+random()*.325
+    const radius=(n<20?.48:.31)+random()*.366
     const start=positions.length/3
     const spread=.85+random()*.47,tilt=random()-.5
-    const value=.75+random()*.4
+    const value=.78+random()*.62
+    const twist=.221*sin(i*73.1)
     for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
       const p=origin.clone().addScaledVector(right,(a+b*tilt)*radius*spread).addScaledVector(up,b*radius)
-      p.addScaledVector(normal,b*.085)
+      p.addScaledVector(normal,a*tilt*.44+b*twist)
       positions.push(...p.toArray())
       normals.push(...p.clone().normalize().toArray())
       uv.push((a+1)*.5,(b+1)*.5)
@@ -140,38 +143,48 @@ function branchMaterial(){
     ctx.quadraticCurveTo(x+dy,y-dx,x-dx,y-dy)
     ctx.fill()
   }
-  for(let i=0;i<43;i++){
-    const a=i*2.397+random()*.63,length=43+random()*66
+  // Clumps of leaflets, with fine twigs extending beyond the denser center.
+  for(let i=0;i<31;i++){
+    const a=i*2.397+random()*.63,length=41+random()*73
     const cx=128+cos(a)*length,cy=128+sin(a)*length
-    ctx.strokeStyle='#737c75'
-    ctx.lineWidth=1.45
+    ctx.strokeStyle='#49543f'
+    ctx.lineWidth=.95
     ctx.beginPath()
     ctx.moveTo(128,128)
-    ctx.lineTo(cx,cy)
+    ctx.quadraticCurveTo(128+cos(a-.36)*.58*length,128+sin(a-.36)*.58*length,cx,cy)
     ctx.stroke()
-    const value=121+random()*82
-    for(let j=0;j<28;j++){
-      const t=.32+random()*.76
-      const theta=random()*PI*2,dist=27*random()
-      const x=128+(cx-128)*t+cos(theta)*dist,y=128+(cy-128)*t+sin(theta)*dist
-      const radius=3.26+random()*8.4
-      const shade=Math.round(value+t*27+random()*43)
-      if(Math.hypot(x-128,y-128)<118)leaf(x,y,theta+sin(a)*.4,radius,shade)
+    const light=random()*76
+    for(let j=0;j<7;j++){
+      const t=.44+random()*.63
+      const da=a+(j%2?.71:-.71),r=15*random()
+      const x=128+(cx-128)*t+cos(da)*r,y=128+(cy-128)*t+sin(da)*r
+      const tone=80+light+t*27+random()*45
+      for(let k=0;k<9;k++){
+        const theta=da+2.397*k+random()*.55,reach=16*random()
+        const px=x+cos(theta)*reach,py=y+sin(theta)*reach
+        const radius=2.35+random()*5.16
+        if(Math.hypot(px-128,py-128)<119)leaf(px,py,theta,radius,Math.round(tone+random()*86-21))
+      }
     }
   }
   const map=new THREE.CanvasTexture(tile)
-  return new THREE.MeshLambertMaterial({vertexColors:true,map,side:THREE.FrontSide,alphaTest:.375})
+  map.colorSpace=THREE.SRGBColorSpace
+  return canopyMaterial({map,alphaTest:.297})
 }
-function distantCrown(){
-  const g=new THREE.DodecahedronGeometry(1)
-  const {position,normal}=g.attributes
-  for(let i=0;i<position.count;i++){
-    const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
-    const r=1+.14*sin(6*x+4*z)+.09*cos(5*y+4*z)
-    position.setXYZ(i,x*r,y*r+.1*x,z*r)
-    normal.setXYZ(i,x,y,z)
+
+// Let the far tree fill in behind the crown before easing the leaf clusters
+// and their shadowed cores away. Keep ground-level shrubs on their own LOD.
+function canopyMaterial(options={}){
+  const material=new THREE.MeshLambertMaterial({vertexColors:true,...options})
+  material.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute vec3 heart;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      vec3 center=(modelMatrix*instanceMatrix*vec4(heart,1.)).xyz;
+      float d=distance(cameraPosition.xz,center.xz);
+      float fadeAt=instanceMatrix[3].y>2.?17.:36.;
+      transformed=mix(transformed,heart,smoothstep(fadeAt,fadeAt+7.,d));
+    `)
   }
-  return g
+  return material
 }
 
 // Pack shingles, siding, brick and bark into one tileable texture. The surface
@@ -210,6 +223,8 @@ function streetMaterial(){
       atlasLayer=vec4(0.);
       shade=vec3(1.);
       if (uv.y>1.5) {
+        float d=distance(cameraPosition.xz,(modelMatrix*instanceMatrix[3]).xz);
+        transformed.xz*=1.-smoothstep(16.,22.,d);
         atlasUV=uv;
         atlasLayer=vec4(0.,0.,0.,1.);
         shade.x=1.14-.37*position.y;
@@ -253,12 +268,12 @@ export function makePalette(withLeaves=false) {
   triangle.computeVertexNormals()
   return {
     streets:withLeaves&&streetMaterial(),leaves:withLeaves&&branchCards(),leafMaterial:withLeaves&&branchMaterial(),
-    bark:withLeaves&&boughs(),distant:withLeaves&&tint(distantCrown(),canopy),
+    bark:withLeaves&&boughs(),canopyMaterial:withLeaves&&canopyMaterial(),
     barkSimple:withLeaves&&boughs(true),leavesSimple:withLeaves&&branchCards(15),
     cube: tint(new THREE.BoxGeometry(), () => new THREE.Color(0xffffff)),
     post: tint(new THREE.CylinderGeometry(.44,.50,1,8), () => new THREE.Color(0xffffff)),
     ball: tint(new THREE.IcosahedronGeometry(1,0), canopy),
-    crown: tint(new THREE.IcosahedronGeometry(1,1), canopy),
+    crown: tint(new THREE.IcosahedronGeometry(1,0), canopy),
     gable: tint(triangle, () => new THREE.Color(0xffffff)),
     cloud: tint(new THREE.DodecahedronGeometry(1), (y,x,ny) => new THREE.Color(0xcfe5f8)
       .lerp(new THREE.Color(0xfffff6), THREE.MathUtils.clamp(.56 + .4*ny + .45*y, 0, 1))),
@@ -275,11 +290,19 @@ export function batch(geometries, material) {
   const frame = new THREE.Matrix4()
   const part = new THREE.Object3D()
   const palette = new Map()
-  function origin(x, z, yaw) {
-    frame.makeRotationY(yaw)
-    frame.setPosition(x, 0, z)
+  const points=[]
+  const canopyCenters=new WeakMap(),inverse=new THREE.Matrix4()
+  function plant(x,z,h,seed,{kind,near,flowering=false,lift=0}={}){
+    const point=new THREE.Vector3(x,0,z).applyMatrix4(frame)
+    points.push({x:point.x,y:point.y,z:point.z,h,seed,kind,near,flowering,lift})
+    point.y+=.68*h+lift
+    return point
   }
-  function put(type, color, x, y, z, w, h, d, rz=0, ry=0, rx=0) {
+  function origin(x, z, yaw, y=0) {
+    frame.makeRotationY(yaw)
+    frame.setPosition(x, y, z)
+  }
+  function put(type, color, x, y, z, w, h, d, rz=0, ry=0, rx=0, center) {
     if (!palette.has(color)) palette.set(color, new THREE.Color(color))
     if (!parts.has(type)) parts.set(type, [])
     const items = parts.get(type)
@@ -287,27 +310,18 @@ export function batch(geometries, material) {
     part.scale.set(w,h,d)
     part.rotation.set(rx,ry,rz,'YXZ')
     part.updateMatrix()
-    items.push(part.matrix.clone().premultiply(frame), palette.get(color))
+    const matrix=part.matrix.clone().premultiply(frame)
+    if(center)canopyCenters.set(matrix,center.clone().applyMatrix4(inverse.copy(matrix).invert()))
+    items.push(matrix,palette.get(color))
   }
   function finish(parent, shadows=false, distant=false) {
     const group = new THREE.Group()
-    let source=parts
-    if(distant&&parts.has('bark')){
-      source=new Map(parts)
-      const posts=[...(parts.get('post')||[])],wood=parts.get('bark')
-      const simple=new THREE.Matrix4().makeScale(.035,.632,.035).setPosition(0,.316,0)
-      for(let i=0;i<wood.length;i+=2)posts.push(wood[i].clone().multiply(simple),wood[i+1])
-      source.set('post',posts)
-      source.delete('bark')
-    }
-    for (const [type, all] of source) {
+    const foliage=[]
+    for (const [type, all] of parts) {
       let data=all
-      let shape=type
       if (distant) {
-        // Shrubs, branches and small street furniture fade into the canopy at a
-        // distance. Keep the skyline of every block intact with cheaper trees.
-        if (type==='ball') continue
-        if (type==='crown') shape='distant'
+        // At range, bark and crowns share a single cutout batch across blocks.
+        if (type==='ball'||type==='bark'||type==='crown') continue
         data=[]
         const scale=new THREE.Vector3()
         for (let i=0;i<all.length;i+=2) {
@@ -315,28 +329,71 @@ export function batch(geometries, material) {
           scale.setFromMatrixScale(m)
           if(type==='post' && scale.y<2.7) continue
           if(type==='cube' && Math.max(scale.x,scale.y,scale.z)<2.1) continue
-          data.push(type==='crown'?m.clone().scale(new THREE.Vector3(1.24,1.13,1.24)):m, all[i+1])
+          data.push(m, all[i+1])
         }
         if(!data.length)continue
       }
       const nearSurface=!distant&&geometries.streets&&(type==='cube'||type==='post'||type==='bark')
-      const surface=type==='leaves'?geometries.leafMaterial:nearSurface?geometries.streets:material
-      const mesh = new THREE.InstancedMesh(geometries[shape], surface, data.length/2)
+      const surface=type==='leaves'?geometries.leafMaterial:
+        type==='crown'?geometries.canopyMaterial:nearSurface?geometries.streets:material
+      // Collapse the whole crown towards one point, keeping its outer
+      // branches together during the transition. Reuse the vertex buffers.
+      const centers=type==='crown'||type==='leaves'
+        ?new THREE.InstancedBufferAttribute(new Float32Array(data.length/2*3),3):null
+      function withCenters(original){
+        if(!centers)return original
+        const g=new THREE.BufferGeometry()
+        g.index=original.index
+        g.attributes={...original.attributes,heart:centers}
+        return g
+      }
+      const mesh=new THREE.InstancedMesh(withCenters(geometries[type]),surface,data.length/2)
+      if(type==='leaves')mesh.userData.levels=[mesh.geometry,withCenters(geometries.leavesSimple)]
       mesh.name = type
       mesh.castShadow = shadows
       mesh.receiveShadow = !material.isMeshBasicMaterial
-      for (let i=0; i<data.length; i+=2) {
-        mesh.setMatrixAt(i/2, data[i])
-        mesh.setColorAt(i/2, data[i+1])
+      function copy(index,i){
+        mesh.setMatrixAt(index,data[i])
+        mesh.setColorAt(index,data[i+1])
+        if(centers){
+          const anchor=canopyCenters.get(data[i])
+          if(anchor)centers.setXYZ(index,anchor.x,anchor.y,anchor.z)
+          else centers.setXYZ(index,0,0,0)
+        }
       }
+      for (let i=0; i<data.length; i+=2)copy(i/2,i)
       mesh.computeBoundingSphere()
+      if(centers||type==='bark')foliage.push({mesh,data,copy,centers})
       group.add(mesh)
+    }
+    // Long blocks span several times the visible distance of a twig. Compact
+    // the active prefix of each batch only when entering a new 5 m cell.
+    if(foliage.length){
+      let lastX,lastZ
+      group.userData.prune=(x,z)=>{
+        const px=Math.round(x/5)*5,pz=Math.round(z/5)*5
+        if(px===lastX&&pz===lastZ)return
+        lastX=px;lastZ=pz
+        for(const {mesh,data,copy,centers} of foliage){
+          let count=0
+          for(let i=0;i<data.length;i+=2){
+            const m=data[i].elements
+            if((m[12]-px)**2+(m[14]-pz)**2>48*48)continue
+            copy(count++,i)
+          }
+          mesh.visible=!!count
+          mesh.count=count
+          if(centers)centers.needsUpdate=true
+          mesh.instanceMatrix.needsUpdate=true
+          mesh.instanceColor.needsUpdate=true
+        }
+      }
     }
     parent.add(group)
     if (!distant) parts.clear()
     return group
   }
-  return { put, origin, finish, box: put.bind(null,'cube'), post: put.bind(null,'post') }
+  return { put, origin, finish, points, plant, box: put.bind(null,'cube'), post: put.bind(null,'post') }
 }
 
 export function createHorizon(scene, geometries=makePalette()) {
@@ -348,9 +405,9 @@ export function createHorizon(scene, geometries=makePalette()) {
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      haze: {value: new THREE.Color(0xfff3e4)},
-      low: {value: new THREE.Color(0xbad6e0)},
-      high: {value: new THREE.Color(0x608bad)}
+      haze: {value: new THREE.Color(0xf8e3cd)},
+      low: {value: new THREE.Color(0xd6e0e1)},
+      high: {value: new THREE.Color(0x7499b7)}
     },
     vertexShader: `varying vec3 dir;
       void main(){
@@ -373,13 +430,13 @@ export function createHorizon(scene, geometries=makePalette()) {
       uniform vec3 haze, low, high;
       void main(){
         vec3 v = normalize(dir);
-        vec3 color = mix(haze, low, smoothstep(-.06,.18,v.y));
-        color = mix(color, high, smoothstep(.02,.52,v.y));
-        color += vec3(.4,.29,.16) * pow(max(dot(v,normalize(vec3(-.7, .66, .41))),0.),6.);
+        vec3 color = mix(haze, low, smoothstep(.00,.17,v.y));
+        color = mix(color, high, smoothstep(.06,.51,v.y));
+        color += vec3(.292,.18,.092) * pow(max(dot(v,normalize(vec3(-.69,.54,.49))),0.),4.);
         vec2 p=vec2(v.x*2.6,v.z*3.5)/max(.012,v.y+.03)+8.3;
         float mist=.53*noise(p)+.26*noise(p*2.08)+.14*noise(p*4.24)+.07*noise(p*8.5);
-        float cloud=smoothstep(.44,.79,mist)*smoothstep(.02,.24,v.y);
-        color=mix(color,vec3(.96,.93,.88),cloud*.82);
+        float cloud=smoothstep(.41,.85,mist)*smoothstep(.04,.24,v.y);
+        color=mix(color,vec3(.96,.93,.88),cloud*.66);
         gl_FragColor = vec4(color,1.);
         #include <colorspace_fragment>
       }`
@@ -387,7 +444,7 @@ export function createHorizon(scene, geometries=makePalette()) {
   dome.frustumCulled = false
   dome.renderOrder = 10
   sky.add(dome)
-  const b = batch(geometries,new THREE.MeshBasicMaterial({vertexColors:true, fog:false}))
+  const b = batch(geometries,skylineMaterial())
   // Preserve the skyline seed independently of the sky material.
   for(let i=0;i<425;i++)random()
 
@@ -474,33 +531,54 @@ const foliage = [0x658060,0x697e4c,0x456f52,0x92a457,0x68835a,0x6a8044,0x829354,
 export function streetKit(base, detail, random) {
   const B=base.box, D=detail.box, pick=list=>list[Math.floor(random()*list.length)]
   const either = () => random()<.5 ? -1 : 1
-  function cluster(type,tone,x,y,z,w,h,d,roll,yaw){
-    base.put(type,tone,x,y,z,w*.83,h*.86,d*.83,roll,yaw)
-    detail.put('leaves',tone,x,y,z,w*1.24,h*1.17,d*1.23,roll,yaw)
+  function cluster(center,tone,x,y,z,w,h,d,roll,yaw){
+    base.put('crown',tone,x,y,z,w*.63,h*.63,d*.63,roll,yaw,0,center)
+    detail.put('leaves',tone,x,y,z,w*1.24,h*1.17,d*1.23,roll,yaw,0,center)
   }
-  function tree(x,z,h,tone=pick(foliage)){
-    const radius=h*(.213+random()*.072)
+  function tree(x,z,height,tone=pick(foliage),variety,curb=false){
+    const spread=.213+random()*.072
     const wood=pick([0x685344,0x5d5446,0x695547])
     const rot=random()*PI
-    base.put('bark',wood,x,0,z,h,h,h,0,rot)
+    const seed=Math.floor(rot*10000031)
+    const kind=variety||(tone===0xd5ada6?'dogwood':species(seed))
+    const pine=kind==='pine',poplar=kind==='poplar',dogwood=kind==='dogwood'
+    const h=height*(pine?1.18:poplar?1.09:dogwood?.87:1)
+    const radius=h*spread*(pine?.65:poplar?.56:dogwood?1.11:1)
+    if(pine)tone=new THREE.Color(tone).lerp(new THREE.Color(0x345d4c),.79).getHex()
+    if(dogwood&&tone!==0xd5ada6)tone=new THREE.Color(tone).lerp(new THREE.Color(0x9faa58),.62).getHex()
+    // Trim the undersides of street trees above the sight lines to posted
+    // regulations. Trees in gardens keep their natural, lower branching.
+    const fringe=pine?.249:poplar?.167:dogwood?.353:.285
+    const lift=curb?Math.max(0,4.23-h*fringe):0
+    const center=base.plant(x,z,h,seed,{kind,near:14,flowering:tone===0xd5ada6,lift})
+    const trunk=h*(pine?.55:poplar?.57:dogwood?1.06:1)
+    base.put('bark',wood,x,0,z,trunk,h*(pine?1.1:poplar?.81:1)+1.68*lift,trunk,0,rot)
     const irregular=seeded(Math.floor(rot*7799))
     const lean=irregular()-.5
     const centerX=x+lean*radius*.68
     const stretch=.857+irregular()*.48
-    cluster('crown',tone,centerX,h*.765,z,radius*stretch,h*.214,radius*.87,lean*.41,rot)
+    const top=pine?.859:dogwood?.806:.765
+    const width=pine?.53:stretch
+    cluster(center,tone,centerX,h*top+lift,z,radius*width,h*(pine?.145:dogwood?.17:.219),radius*(pine?.53:.87),lean*.41,rot)
     for(let i=0;i<5;i++){
       const a=i*2.4+.21-rot
       const size = (.431+random()*.31)*radius
-      const y=h*(.573+i*.029+random()*.081)
-      const shade=i%3?tone:new THREE.Color(tone).lerp(new THREE.Color(pick(foliage)),.42).getHex()
-      const dist=(.55+irregular()*.239)*radius
+      const step=pine?.45+i*.079:poplar?.38+i*.087:dogwood?.586+i*.018:.573+i*.029
+      const y=h*(step+random()*.081)+lift
+      const shade=i%3?tone:new THREE.Color(tone).lerp(new THREE.Color(pick(foliage)),pine?.15:.32).getHex()
+      const dist=(.55+irregular()*.239)*radius*(pine?1-i*.125:1)
       const cx=x+dist*cos(a),cz=z+dist*sin(a)
-      const height=size*(.52+.65*irregular())
+      const height=size*(.52+.65*irregular())*(poplar?1.55:dogwood?.7:pine?.96:1)
       const width=size*(.86+.63*irregular())
-      cluster('ball',shade,cx,y,cz,width,height,size,.67*(irregular()-.5),rot+i*.4)
-      if(i%2===0){
+      cluster(center,shade,cx,y,cz,width,height,size,.67*(irregular()-.5),rot+i*.4)
+      if(pine){
+        const reach=radius*(.47-.046*i)
+        cluster(center,shade,x,y,z,radius*(.79-.05*i),h*.088,radius*.64,.31*lean,rot+i)
+        cluster(center,shade,x-reach*cos(a),y-.025*h,z-reach*sin(a),radius*.65,h*.072,radius*.56,-.35,rot-i)
+      }
+      else if(i%2===0){
         const offset=size*(.39+irregular()*.39)
-        cluster('ball',shade,cx+offset*cos(a),y+.5*height,cz+offset*sin(a),.71*width,.6*height,.67*size,-lean,rot+i)
+        cluster(center,shade,cx+offset*cos(a),y+.5*height,cz+offset*sin(a),.71*width,.6*height,.67*size,-lean,rot+i)
       }
     }
     base.post(0x655541,x,.111,z,h*.079,.023,h*.079)
@@ -508,7 +586,7 @@ export function streetKit(base, detail, random) {
 
   function shrub(x,z,s,tone=pick(foliage),soil=.1){
     const tilt=random()*6
-    base.put('ball',tone,x,soil+s*.38,z,s*.82,s*.61,s*.69,0,tilt)
+    base.put('crown',tone,x,soil+s*.38,z,s*.67,s*.53,s*.57,0,tilt)
     detail.put('leaves',tone,x,soil+s*.46,z,s*.99,s*(.66+tilt*.04),s*.91,.13*sin(tilt),tilt)
   }
 
@@ -638,7 +716,7 @@ export function streetKit(base, detail, random) {
       const hedge=pick([0x677f36,0x557b40,0x698634])
       for(const sign of [-1,1]){
         const wx=x+sign*(plot*.25+.67)
-        B(hedge,wx,.46,9.97,plot/2-1.88,.71,1.06)
+        B(0x31432b,wx,.384,9.97,plot/2-1.95,.56,.69)
         for(let i=0;i<6;i++)
           detail.put('leaves',hedge,wx+(i-2.5)*(plot/2-1.55)/6,.553,9.97,.763,.646,.706,.1,i*.3)
       }
@@ -695,7 +773,8 @@ export function streetKit(base, detail, random) {
     }
   }
 
-  return {tree, lamp, hydrant, home, shrub, townhouse}
+  const curbTree=(x,z,h)=>tree(x,z,h,undefined,undefined,true)
+  return {tree, curbTree, lamp, hydrant, home, shrub, townhouse}
 }
 
 export function createCity(scene) {
@@ -707,7 +786,7 @@ export function createCity(scene) {
   city.name='Neighborhoods'
   scene.add(city)
   const compact=globalThis.matchMedia?.('(pointer: coarse)').matches
-  const zones=[]
+  const zones=[],trees=[]
   const random=seeded(425672)
   const grid=[-100,0,100,200]
   function block(x,z){
@@ -716,6 +795,8 @@ export function createCity(scene) {
     const urban = (x===-100||x===0) && z===0
     const center=x+50, mid=z+50
     function buildZone(x,z,w,d) {
+      trees.push(...base.points)
+      base.points.length=0
       const distant=base.finish(city,false,true)
       const buildings=base.finish(city,true)
       const trim=detail.finish(city)
@@ -749,10 +830,13 @@ export function createCity(scene) {
         // The speed, school and rail signs occupy the northbound verge.
         // Keep trunks, low branches and lights outside their sight lines.
         const northbound = rot===PI/2
-        const px=hero ? (northbound?[18,39,56.5,82]:[16,37,61,82])[i]
+        const px=hero ? (northbound?[18,39,56.5,78.5]:[19.3,37,61,82])[i]
           : (northbound?[16,35,50,79]:[16,35,57,79])[i]+random()*3
         const height=hero ? [9,10,9.8,10][i] : (northbound?9:7)+random()*3
-        tree(px,northbound&&i===2?6.34:5.85,height,hero?foliage[(i+(rot>0?2:0))%foliage.length]:undefined)
+        const kind=hero?(northbound?['oak','poplar','oak','dogwood']:['pine','oak','dogwood','oak'])[i]:undefined
+        const tone=hero?foliage[(i+(northbound?2:0))%foliage.length]:undefined
+        const bySign=northbound||!hero||i!==1
+        tree(px,northbound?6.34:5.85,height,tone,kind,bySign)
       }
       // Pavement joints and slotted grates along the curb. They share the
       // existing near-field batch, so there is no draw-call cost at distance.
@@ -800,6 +884,7 @@ export function createCity(scene) {
     }
   }
   for(let x=-200; x<=200; x+=100)for(let z=-200;z<=200;z+=100)block(x,z)
+  city.add(distantTrees(trees))
 
   return function update(x,z){
     sky.position.set(x,0,z)
@@ -809,8 +894,12 @@ export function createCity(scene) {
       const dist = dx*dx+dz*dz
       zone.buildings.visible = dist<58*58
       // Mid-distance branches keep the same shape with fewer leaf layers.
-      if(zone.leaves)zone.leaves.geometry=dist<28*28?geometries.leaves:geometries.leavesSimple
+      if(zone.leaves)zone.leaves.geometry=zone.leaves.userData.levels[dist<28*28?0:1]
       if(zone.bark)zone.bark.geometry=dist<28*28?geometries.bark:geometries.barkSimple
+      if(zone.buildings.visible){
+        zone.buildings.userData.prune?.(x,z)
+        zone.trim.userData.prune?.(x,z)
+      }
       zone.trim.visible = dist<(compact?30*30:40*40)
       zone.distant.visible = !zone.buildings.visible && dist<195*195
     }

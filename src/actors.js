@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {group, box, mesh, label, paintText, batch} from './models.js'
+import {group, box, mesh, batch} from './models.js'
+import {board,roadPlate} from './signGeometry.js'
 
 const ink=0x202c39, rubber=0x14202c, glass=0x314d69, steel=0xbac7ce
 const yellow=0xffb600, white=0xfffcf1, red=0xd41422
@@ -21,7 +22,6 @@ function flash(lights,t,active) {
   lights.forEach((m,i)=>m.color.setHex(active && ((t%.72<.36)===(i===0)) ? 0xff3123 : 0x710e14))
 }
 
-let busName, stopName
 export function schoolBus(parent){
   const bus=group(parent)
   const lights=[beacon(),beacon()]
@@ -81,37 +81,20 @@ export function schoolBus(parent){
       lens(bus,0xd57911,s*.743,2.946,z+dz*.04,.117)
     }
   }
-  busName??=paintText((ctx,w,h)=>{
-    ctx.fillStyle='#10151b'
-    ctx.font='900 74px Arial'
-    ctx.textAlign='center'
-    ctx.fillText('SCHOOL BUS',w/2,h*.738,w*.97)
-  })
-  label(bus,busName,0,2.953,2.914,1.067,.305)
-  label(bus,busName,0,2.953,-4.519,1.067,.305).rotation.y=PI
+  for(const z of [2.914,-4.519]){
+    const name=board(bus,'bus-name',0,2.953,z,1.067,.305,art=>{
+      art.text(null,'SCHOOL BUS',256,94,74,497,0x10151b)
+    },512,128)
+    name.rotation.y=z<0?PI:0
+  }
   batch(bus)
 
   const arm=group(bus,1.314,1.62,1.758)
   box(arm,ink,.262,0,0,.528,.158,.063)
   const disk=lens(arm,red,.677,0,0,.524,.071,8)
   disk.rotation.y=PI/8
-  stopName??=paintText((ctx,w,h)=>{
-    ctx.beginPath()
-    for(let i=0;i<8;i++){
-      const a=(i+.5)*PI/4
-      ctx.lineTo(w*(.5+.478*cos(a)),h*(.5+.478*sin(a)))
-    }
-    ctx.closePath()
-    ctx.strokeStyle='#fff'
-    ctx.lineWidth=9
-    ctx.stroke()
-    ctx.fillStyle='#fff'
-    ctx.font='bold 95px Arial'
-    ctx.textAlign='center'
-    ctx.fillText('STOP',w/2,h*.588,w*.808)
-  },384,384)
   for(const s of [-1,1]){
-    label(arm,stopName,.677,0,.039*s,1.048,1.048).rotation.y=s<0?PI:0
+    roadPlate(arm,'stop',.677,0,.043*s,1.01).rotation.y=s<0?PI:0
     lens(arm,lights[0],.677,.313,.056*s,.074,.039)
     lens(arm,lights[1],.677,-.313,.056*s,.074,.039)
   }

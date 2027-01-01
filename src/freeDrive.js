@@ -57,10 +57,12 @@ function nextJunction(s){
 
 // Stop order is based on actual stops at the line, including the player's.
 // For a near tie, a driver approaching from the right goes first.
-function before(a,b) {
+function before(a,b,now=0) {
   if(a.stopAt===null)return false
   if(b.stopAt===null)return true
-  if(Math.abs(a.stopAt-b.stopAt)<.3){
+  // Four simultaneous arrivals can form a cycle of cars yielding to the
+  // right. After an extended standstill, break that tie by arrival time.
+  if(Math.abs(a.stopAt-b.stopAt)<.3&&now-Math.max(a.stopAt,b.stopAt)<5){
     const onRight=a.fx*b.fz-a.fz*b.fx
     if(onRight!==0)return onRight>0
   }
@@ -73,12 +75,17 @@ function blocked(s,t,j) {
     const parallel=Math.abs(Math.cos(c.h-t.h))>.86
     if(!parallel||side<3.1||s.turnPath)return true
   }
-  if(!j.light&&same(p,j)&&(s.crossed||before(p,j)))return true
+  if(!j.light&&same(p,j)){
+    // A learner may stay parked at the line. After both drivers have been
+    // stationary for several seconds, cross traffic can cautiously proceed.
+    const waiting=s.stopped&&c.speed===0&&j.stopAt!==null&&s.time-Math.max(p.stopAt,j.stopAt)>=5
+    if(s.crossed||before(p,j)&&!waiting)return true
+  }
   for(const other of s.traffic){
     if(t===other)continue
     const k=other.target
     if(Math.abs(j.x-other.x)<9.6&&Math.abs(j.z-other.z)<9.6&&j.fx!==other.fx&&j.fz!==other.fz)return true
-    if(!j.light&&same(k,j)&&(k.entered||before(k,j)))return true
+    if(!j.light&&same(k,j)&&(k.entered||before(k,j,s.time)))return true
   }
   return false
 }
@@ -112,8 +119,10 @@ function updateTraffic(s,dt) {
     desired=Math.min(desired,Math.sqrt(6.9*maxDistance))
     const v=Math.max(0,t.v+Math.max(-dt*5.8,Math.min(dt*2.62,desired-t.v)))
     const step=Math.min(v*dt,maxDistance)
-    t.brake=desired<t.v-.06||v<.12
-    t.v=dt?step/dt:v
+    // Derive lamp state from actual deceleration in m/s² at every refresh rate.
+    const speed=dt?step/dt:v
+    t.brake=t.v-speed>.45*dt||speed<.12
+    t.v=speed
     t.x+=step*t.fx;t.z+=step*t.fz
     t.spin-=step/.342
     if(j&&forward(t,j,j)<-.2)t.target=junction(t)
@@ -211,7 +220,7 @@ function monitor(s,j) {
   s.light=phase(j,s.time)
   const intended=j.turn||c.signal
   if(!s.crossed){
-    if(s.distance>=-.04&&s.distance<4.6&&Math.abs(c.speed)<.035&&!s.stopped){
+    if(s.distance>=-.04&&s.distance<4.6&&c.speed===0&&!s.stopped){
       s.stopped=true;j.stopAt=s.time
       if(!j.light||s.light===0)praise(s,'Full stop','Check both ways before entering.')
     }
@@ -231,7 +240,12 @@ function monitor(s,j) {
     j.onRed=s.light===0
     if(!j.light&&!s.stopped)warn(s,'stop','Rolling stop','Bring the car to a full stop behind the white bar at every STOP sign.')
     else if(j.onRed&&!s.stopped)warn(s,'red','Red light','Stop at the line. A right on red requires a full stop and a clear path.')
-    else if(s.busy&&intended!==-1)warn(s,'yield','Yield to traffic','Let vehicles with priority clear the intersection before proceeding.')
+    else if(s.busy&&(!j.light||intended!==-1)){
+      // At an all-way stop a left-turning learner must also yield before
+      // entering, even if cross traffic will be clear by the actual turn.
+      j.yieldViolation=true
+      warn(s,'yield','Yield to traffic','Let vehicles with priority clear the intersection before proceeding.')
+    }
   }
   if(dist>noseAtBar+.2&&c.speed<0){
     j.stopAt=null
@@ -241,7 +255,7 @@ function monitor(s,j) {
   const delta=angleDiff(c.h-j.h)
   if(!j.checked&&Math.abs(delta)>.22){
     j.checked=true
-    if(delta<0&&trafficRisk(s,j,-1))warn(s,'left','Yield before turning left','Wait for approaching traffic to clear before crossing the opposite lane.')
+    if(delta<0&&!j.yieldViolation&&trafficRisk(s,j,-1))warn(s,'left','Yield before turning left','Wait for approaching traffic to clear before crossing the opposite lane.')
     if(j.signal!==Math.sign(delta)||j.signalAge<.3)warn(s,'signal','Signal before turning','Signal left with Q or right with E before reaching the intersection.')
   }
   if(j.onRed&&dist<2&&!s.turnPath&&delta<.26){

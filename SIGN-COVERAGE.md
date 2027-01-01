@@ -100,6 +100,10 @@ Start with the [DDS Drivers’ Manual](https://dds.georgia.gov/drivers-manual), 
 | 49 | School area | `school` |
 | 50 | Steep grade | `hill` |
 
+## In-game rendering
+
+The [roadside meshes](src/signGeometry.js) use outlines from the study drawings and Geist glyphs. [Guide boards](src/guideBoards.js) use the same vector lettering for destinations, shields and lane arrows. The [mesh tests](test/sign-geometry.test.js) check that all posted panels are filled without missing or overlapping shapes. The YIELD exercises use a row of triangles pointing toward approaching vehicles, as shown in [FHWA MUTCD §3B.19](https://mutcd.fhwa.dot.gov/pdfs/11th_Editionr1/part3r1.pdf#page=37). At a clear YIELD approach the driver can slow and continue when safe.
+
 ## Limits and open checks
 
 The audit covers visual concepts in the cited DDS material. Practice drawings simplify diagrams and some wording, colors, route numbers, distances and example schedules. Short rays indicate flashing signals in still drawings. Blank silhouettes train shape recognition. The railroad contact panel uses fictional details. Always read the actual sign.
