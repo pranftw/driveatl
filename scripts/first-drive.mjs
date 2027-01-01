@@ -25,6 +25,7 @@ async function play(method){
  const cdp=touch?await page.context().newCDPSession(page):null
  await page.goto(url.href)
  const notice=page.getByRole('dialog',{name:'For learning only'})
+ await notice.getByText(/AI-generated lessons and feedback may contain mistakes/).waitFor()
  await notice.getByText('Continue').click()
  await notice.waitFor({state:'hidden'})
  await page.waitForSelector('#drive.tour')

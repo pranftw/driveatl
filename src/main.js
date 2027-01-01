@@ -154,7 +154,7 @@ function modal(id,tag,heading,html,wide=false){
  $('overlay').querySelector('button')?.focus({preventScroll:true})
 }
 const title=m=>titleFor(m,saved.transition)
-const legal='<details class="legal"><summary>For learning only · Disclaimer</summary><p>DriveATL is independent of Georgia DDS. Streets and test results are simulated. This game cannot replace the current DDS manual, legal advice or supervised driving. Never play while driving. To the extent permitted by law, the developer accepts no liability for reliance on this game or for real-world driving decisions.</p></details>'
+const legal='<details class="legal"><summary>For learning only · Disclaimer</summary><p>DriveATL is independent of Georgia DDS. AI-generated lessons and feedback may contain mistakes. Use caution and verify rules in the current Georgia DDS Drivers’ Manual. Streets and test results are simulated. This game cannot replace the current DDS manual, legal advice or supervised driving. Never play while driving. To the extent permitted by law, the developer accepts no liability for reliance on this game or for real-world driving decisions.</p></details>'
 function setting(id,label,checked){
  return `<div class="setting"><span>${label}</span><button class="transition" role="switch" aria-label="${label}" data-action="${id}" aria-checked="${checked}"><span></span></button></div>`
 }
