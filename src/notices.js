@@ -7,9 +7,12 @@ import geist from '../node_modules/@fontsource-variable/geist/LICENSE?raw'
 // Pranav's inline link mark uses the full square, from baseline to cap height.
 const linkArrow='<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M.6 .6H9.4V9.4M.6 9.4L9.4 .6"/></svg>'
 export const credits=`<div class="credits">
-  <span>Idea by <a href="https://pranavsastry.com/" rel="author noopener noreferrer" target="_blank">Pranav${linkArrow}</a></span>
-  <span aria-hidden="true">·</span>
-  <span>Built by <strong>ChatGPT</strong></span>
+  <div class="byline">
+    <span>Idea by <a href="https://pranavsastry.com/" rel="author noopener noreferrer" target="_blank">Pranav${linkArrow}</a></span>
+    <span aria-hidden="true">·</span>
+    <span>Built by <strong>ChatGPT</strong></span>
+  </div>
+  <div>Based on <a href="https://github.com/pmndrs/racing-game" rel="noopener noreferrer" target="_blank">pmndrs/racing-game${linkArrow}</a></div>
 </div>`
 
 export const notices=[['pmndrs/racing-game',pmndrs],['Ocean Drive',ocean],['Three.js',three],['Lucide',lucide],['Geist',geist]]

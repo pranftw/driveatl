@@ -195,14 +195,17 @@ kbd{font:500 14px/1 Geist;display:inline-grid;place-items:center;min-width:27px;
 .legend kbd{margin-left:auto}
 
 .legal summary{cursor:pointer}
-.credits{display:flex;align-items:baseline;gap:8px;color:var(--text);font-size:clamp(13px,4vw,14px);line-height:1.4}
+.credits{color:var(--text);font-size:clamp(13px,4vw,14px);line-height:1.4}
+.credits .byline{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .credits a,.credits strong{color:var(--ink);font-weight:500}
-.credits a{display:inline-block;line-height:var(--control);white-space:nowrap}
+/* Give each link its own full tap target, with the extra space on the outside. */
+.credits a{display:inline-block;line-height:calc(var(--control) - 16px);padding-bottom:16px;white-space:nowrap}
+.credits .byline a{padding:16px 0 0}
 .credits a svg{display:inline-block;width:.71em;height:.71em;vertical-align:baseline;margin-inline-start:.4em}
 .credits a:is(:hover,:focus-visible){color:var(--accent)}
-.modal .credits{margin:22px 0 -12px;padding-top:8px;border-top:1px solid var(--hairline)}
-.about .credits{margin-top:4px;font-size:clamp(13px,4vw,16px)}
-.about .credits+p{margin-top:8px}
+.modal .credits{margin:22px 0 -16px;border-top:1px solid var(--hairline)}
+.about .credits{font-size:clamp(13px,4vw,16px)}
+.about .credits+p{margin-top:0}
 .peachreward{display:flex;align-items:center;gap:12px;font-weight:600;padding:5px 0 14px}
 .harvest>strong{display:block;font-size:42px;font-weight:570;line-height:1}
 .harvest>strong span,.harvest>span{color:var(--text)}

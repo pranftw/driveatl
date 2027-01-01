@@ -333,16 +333,19 @@ export function createStudy(root,data,save,toDrive,goPage){
       a.click()
       return
     }
-    const message=scoreText(series.day,series.ids.map((id,i)=>byId.get(id).answer===series.picks[i]))
+    // Share the public game, never a local file, test URL or player state.
+    const playURL=document.querySelector('link[rel="canonical"]').href
+    const message=scoreText(series.day,series.ids.map((id,i)=>byId.get(id).answer===series.picks[i]))+'\n'+playURL
     try{
       await navigator.clipboard.writeText(message)
-      note.textContent='Score copied. Paste it into your post.'
+      note.textContent='Score and game link copied.'
     }catch{
-      note.textContent='Select and copy your score.'
+      note.textContent='Copy the selected text to share on X.'
       const field=note.appendChild(document.createElement('textarea'))
       field.readOnly=true
-      field.setAttribute('aria-label','Your score')
+      field.setAttribute('aria-label','Your score and game link')
       field.value=message
+      field.style.height=field.scrollHeight+2+'px'
       field.select()
     }
   }
@@ -408,7 +411,7 @@ export function createStudy(root,data,save,toDrive,goPage){
        <p>DriveATL is for learning and practice only. It has no affiliation with or endorsement from the Georgia Department of Driver Services (DDS). It cannot assess your real driving ability, give credit for supervised hours or guarantee an exam result.</p>
        <p>Road layouts and situations are illustrative. Check current law and DDS requirements, practice with a qualified supervisor and always follow actual signs, signals and officer instructions. Never use the game while driving. To the extent permitted by law, the developer accepts no legal responsibility for harm, losses or decisions arising from use of the game.</p>
        <p>Practice questions draw on the ${link('manual')} and the ${link('official-practice')}. The actual exam can cover other material. In-game driving distances, reaction windows, speeds chosen for practice and keyboard checks are training aids. Check the current official instructions for your license class.</p>
-       <p>Driving code adapts <a href="https://github.com/pmndrs/racing-game" target="_blank" rel="noopener">pmndrs/racing-game</a>. Engine and road sounds adapt <a href="https://github.com/StarKnightt/ocean-drive" target="_blank" rel="noopener">Ocean Drive</a>. Original Atlanta-inspired scenery and signs are generated in your browser.</p>
+       <p>DriveATL adapts the controls and chase camera from the pmndrs racing game and the engine and road sounds from <a href="https://github.com/StarKnightt/ocean-drive" target="_blank" rel="noopener noreferrer">Ocean Drive</a> by Prasenjit (StarKnightt). Your browser renders the Atlanta scenery and signs.</p>
        <h3>Licenses</h3>${notices.map(([title,n])=>'<details><summary>'+title+'</summary><pre>'+esc(n)+'</pre></details>').join('')}</article>`))
     if(section==='guide'){
       root.querySelector('select').onchange=e=>action('read:'+e.target.value)

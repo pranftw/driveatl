@@ -1,7 +1,7 @@
 #study .daily-result{max-width:736px;margin:auto}
 .daily-result canvas{display:block;width:100%;height:auto;margin:24px auto;border:1px solid var(--hairline);border-radius:8px}
 .daily-result .share-note:not(:empty){margin-top:16px;white-space:pre-line;user-select:text}
-.daily-result textarea{display:block;width:100%;min-height:130px;padding:12px;border:1px solid var(--hairline);font:inherit;color:var(--ink);background:var(--paper)}
+.daily-result textarea{display:block;width:100%;margin-top:12px;min-height:130px;padding:12px;border:1px solid var(--hairline);border-radius:8px;font:inherit;color:var(--ink);background:var(--paper)}
 .daily-result .score-actions{display:flex;flex-wrap:wrap;gap:12px}
 .daily-meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
 .daily-meta small{font-variant-numeric:tabular-nums}

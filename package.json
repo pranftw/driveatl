@@ -1,7 +1,7 @@
 {
   "name": "driveatl",
   "version": "1.0.0",
-  "description": "Private Georgia learner permit training game with interactive Atlanta street and freeway lessons",
+  "description": "A browser driving game set in Atlanta for Georgia permit and road test practice.",
   "scripts": {
     "test": "node --test",
     "dev": "vite",
@@ -10,16 +10,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/pranftw/dmv.git"
+    "url": "git+https://github.com/pranftw/driveatl.git"
   },
   "keywords": [],
-  "author": "",
+  "author": "Pranav (https://pranavsastry.com/)",
   "license": "ISC",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/pranftw/dmv/issues"
+    "url": "https://github.com/pranftw/driveatl/issues"
   },
-  "homepage": "https://github.com/pranftw/dmv#readme",
+  "homepage": "https://driveatl-permit-6817.observantforum5.chatgpt.site/",
   "dependencies": {
     "@fontsource-variable/geist": "^6.0.2",
     "lucide": "^1.98.0",

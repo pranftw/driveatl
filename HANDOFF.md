@@ -1,6 +1,6 @@
 # DriveATL
 
-[Play the owner-private build](https://driveatl-permit-6817.observantforum5.chatgpt.site) · [Editable source](https://github.com/pranftw/dmv/tree/work) · [Learning goal](GOAL.md)
+[Play DriveATL](https://driveatl-permit-6817.observantforum5.chatgpt.site/) · [Source](src/) · [Learning goal](GOAL.md)
 
 On a fresh visit, follow the highlighted controls through the eight-step walkthrough. Tap the chevron beside the step or lesson number to choose a drive. The walkthrough can be skipped with the close icon and replayed from the drive list. Hover or focus a control to see what it does. On a phone, press and hold a menu icon for its label.
 
@@ -22,7 +22,7 @@ npm run build
 npm run dev
 ```
 
-The build produces one self-contained file at `dist/index.html`. With Vite running in another shell, run the interactive tests below. For a release, serve the built folder locally and substitute its URL for the development URL. A browser with WebGL 2 is required for driving. The study screens can run without it.
+The game is self-contained in `dist/index.html`. The build also copies the social image and robots file from `public/`. With Vite running in another shell, run the interactive tests below. For a release, serve the built folder locally and substitute its URL for the development URL. A browser with WebGL 2 is required for driving. The study screens can run without it.
 
 ```sh
 npx playwright install chromium webkit
@@ -53,4 +53,8 @@ The controls, instruments and study signs are SVG. The maps draw paths and label
 
 ## Release
 
-Keep GitHub source and the owner-only Sites artifact separate. The Sites source has a hosting configuration and the built HTML. Preserve the origin and sharing scope. Rebuild, replay, check the diff, commit and push the work branch without forcing. Update the standalone download and private artifact from the same build. Do not commit research downloads, credentials or personal browser state. There is no recurring automation.
+To refresh the share image, start Vite and run `node scripts/share-preview.mjs` with Playwright Chromium installed. The script drives the Midtown route and captures a 1920 × 960 JPEG near the Fox Theatre. It hides the controls and enlarges the wordmark for small screens. Review the framing before rebuilding. The image is fetched by link crawlers separately from the game.
+
+If the public URL changes, update the canonical, Open Graph and X tags in `index.html` along with the homepage and documentation. **Copy for X** uses the canonical URL, so it never shares a testing address. Check that the deployed page and image both return HTTP 200 without a login.
+
+Keep GitHub source and the Sites artifact separate. The Sites source has a hosting configuration and the entire built `dist/` directory. Preserve the origin and sharing scope. Rebuild, replay, check the diff, commit and push the work branch without forcing. Update the standalone download and site from the same build. Do not commit research downloads, credentials or personal browser state. There is no recurring automation.
