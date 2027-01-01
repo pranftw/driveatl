@@ -14,6 +14,15 @@ const rampEdge=d=>16.5+Math.max(d-1120,0)*.075
 const outer=d=>d<=350||d>=920?rampEdge(d):d<410?16.5-(d-350)/15:12.5+Math.max(0,d-870)*.08
 const {PI, sin, cos}=Math
 
+// The through carriageway spans x=.5 to 12.5. Reflect only the civil works
+// across its center (6.5), never the words on the signs or the moving cars.
+const leftEdge=d=>d<870?12.5:outer(d)
+function civil(parent,left){
+  const g=group(parent)
+  if(left){g.position.x=13;g.scale.x=-1}
+  return g
+}
+
 function strip(p,c,d0,d1,l0,l1,r0,r1,h0=.01,h1=h0) {
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute([
@@ -24,8 +33,9 @@ function strip(p,c,d0,d1,l0,l1,r0,r1,h0=.01,h1=h0) {
   mesh(p,geo,c)
 }
 
-function roadbed(scene) {
-  const ground=group(scene)
+function roadbed(scene,left) {
+  const ground=civil(scene,left)
+  const edge=left?leftEdge:outer
   const paving=asphalt()
   paving.map.repeat.set(12.5,212.5)
   const road=mesh(ground,new T.PlaneGeometry(100,1700,5,85),paving,18,0,-700)
@@ -48,24 +58,31 @@ function roadbed(scene) {
   const normal=group(ground)
   dashes(-150,1550,4.5,3.05,12.2,.152,normal)
   batch(normal,false)
-  for(const side of [-1,1]){
-    line(-150,1550,side*.5,side*.5,.17,yellow)
-    dashes(-150,1550,side*8.5,3.05,12.2,.152)
+  dashes(-150,1550,8.5,3.05,12.2,.152)
+  if(left){
+    // No entrance ramp and no opposing carriageway in this variant. Leave
+    // the left shoulder solid until the deceleration lane is full width.
+    line(-150,1550,.5,.5,.17)
+    line(-150,920,12.5,12.5,.17,yellow)
+  }else{
+    for(const side of [-1,1])line(-150,1550,side*.5,side*.5,.17,yellow)
+    dashes(-150,1550,-8.5,3.05,12.2,.152)
+    dashes(-150,1550,-4.5,3.05,12.2,.152)
+    line(-150,1550,-12.5)
+    line(-150,110,12.5,12.5,.215)
+    dashes(110,350,12.5,1.02,3.66,.233)
+    line(-150,350,16.5)
+    line(350,410,16.5,12.5)
+    line(410,920,12.5)
   }
-  dashes(-150,1550,-4.5,3.05,12.2,.152)
-  line(-150,1550,-12.5)
-  line(-150,110,12.5,12.5,.215)
-  dashes(110,350,12.5,1.02,3.66,.233)
-  line(-150,350,16.5)
-  line(350,410,16.5,12.5)
-  line(410,920,12.5)
+  const shoulder=left?yellow:white
   dashes(920,1120,12.5,1.02,3.66,.233)
-  line(870,920,12.5,16.5)
-  line(920,1120,16.5)
-  line(1120,1550,16.5,rampEdge(1550))
-  line(1120,1550,12.5,12.5,.25)
+  line(870,920,12.5,16.5,.16,shoulder)
+  line(920,1120,16.5,16.5,.16,shoulder)
+  line(1120,1550,16.5,rampEdge(1550),.16,shoulder)
+  line(1120,1550,12.5,12.5,.25,shoulder)
   line(1120,1180,12.5,rampEdge(1180)-4,.25)
-  line(1180,1550,rampEdge(1180)-4,rampEdge(1550)-4,.17,yellow)
+  line(1180,1550,rampEdge(1180)-4,rampEdge(1550)-4,.17,left?white:yellow)
   for(let d=1132;d<1180;d+=4){
     const width=(d-1120)*.075
     line(d,d+width*.52,12.5+width*.5,12.594,.268)
@@ -74,10 +91,11 @@ function roadbed(scene) {
   batch(paint,false)
   const terrain=group(ground)
   const bank=group(ground)
-  strip(bank,0x879a70,-150,1550,-370,-370,-14.8,-14.8,3,.055)
+  const outside=left?-.16:-14.8
+  strip(bank,0x879a70,-150,1550,-370,-370,outside,outside,3,.055)
   strip(bank,0x8b9d6a,1180,1550,14.28,14.28,rampEdge(1180)-5.45,rampEdge(1550)-5.45,.035)
   for(const [a,b] of [[-150,350],[350,410],[410,870],[870,920],[920,1120],[1120,1550]]){
-    const l=outer(a)+2.12,r=outer(b)+2.12
+    const l=edge(a)+2.12,r=edge(b)+2.12
     strip(bank,0x8b9d6b,a,b,l,r,l+10,r+10,.052,2.42)
     strip(bank,0x839865,a,b,l+10,r+10,360,360,2.42,2.42)
   }
@@ -96,6 +114,7 @@ function roadbed(scene) {
   box(terrain,0xdad3c5,0,.948,-700,.335,.079,1700)
   for(let d=-80;d<=1540;d+=16)box(terrain,yellow,.177,.81,-d,.042,.094,.48)
   batch(terrain,false)
+  if(left)return
 
   // Only the Connector lessons reserve the median lane. Keep its pavement
   // and signs together so switching lessons cannot leave stale HOV markings.
@@ -142,43 +161,52 @@ function hovBoard(parent,d,advance){
   guideBoard(p,2.5,7.67,d-.27,4.86,3.96,advance?'hovOnly':'hovDashes')
   batch(p)
 }
-function overhead(parent,d,advance){
+function overhead(parent,d,exit,left=false){
   const p=group(parent)
-  const right=20.4
-  for(const x of [0,right]){
+  const start=left?-7.4:0,span=20.4
+  for(const x of [start,start+span]){
     for(const offset of [-.5,.5])box(p,steel,x,4.48,offset-d,.285,8.96,.28)
     for(let j=0;j<6;j++)box(p,steel,x,j*1.24+1, -d,.092,1.61,.11).rotation.x=j%2?.674:-.674
     if(x)box(p,concrete,x,.77,-d,.86,1.57,1.62)
   }
   for(const offset of [-.5,.5]){
-    for(const y of [6.52,8.69])box(p,steel,right/2,y,offset-d,right,.242,.23)
-    for(let j=0;j<12;j++)box(p,steel,(j+.5)*right/12,7.61,offset-d,.12,2.75,.117).rotation.z=j%2?.67:-.67
+    for(const y of [6.52,8.69])box(p,steel,start+span/2,y,offset-d,span,.242,.23)
+    for(let j=0;j<12;j++)box(p,steel,start+(j+.5)*span/12,7.61,offset-d,.12,2.75,.117).rotation.z=j%2?.67:-.67
   }
   guideBoard(p,6.5,8.02,d-.73,11.8,4.32,'north')
-  guideBoard(p,16.17,8.02,d-.73,7.03,4.32,advance?'upcoming':'turnoff')
-  guideBoard(p,17.32,10.73,d-.73,4.76,1.17,'exitNumber')
+  guideBoard(p,left?-3.17:16.17,8.02,d-.73,7.03,4.32,exit)
+  if(left)guideBoard(p,-4.3,11.3,d-.73,4.76,2.25,'leftNumber')
+  else guideBoard(p,17.32,10.73,d-.73,4.76,1.17,'exitNumber')
   batch(p)
 }
-function guideSigns(parent,d){
+function guideSigns(parent,d,left){
   const p=group(parent)
-  if(d===0)sign(p,'speed55',18.63, -18,2.53,2.31)
-  if(d===100)sign(p,'laneEnds',18.67,-198,2.589,2.28)
+  if(d===0)sign(p,'speed55',left?14.76:18.63,left?-26:-18,2.53,2.31)
+  if(d===100&&!left)sign(p,'laneEnds',18.67,-198,2.589,2.28)
   if(d===400)sign(p,'speed55',14.76,-469,2.589,2.31)
   if(d===500)sign(p,'slower',14.76,-543,2.589,2.45)
-  if(d===700)overhead(parent,718,true)
-  if(d===1000)overhead(parent,1020,false)
+  if(left&&d===0)overhead(parent,44,'leftAdvance',true)
+  if(left&&d===300)overhead(parent,315,'leftHalf',true)
+  if(d===700)overhead(parent,718,left?'leftQuarter':'upcoming',left)
+  if(d===1000)overhead(parent,1020,left?'leftTurn':'turnoff',left)
   if(d===1100){
-    sign(p,'curveRight',18.75,-1110,3.514,2.35)
-    guideBoard(p,18.75,1.696,1109.93,1.66,1.35,'advisory')
-    box(p,steel,15.1,1.52,-1186,.11,3.04,.11)
-    guideBoard(p,15.1,2.55,1186,3.43,2.36,'gore')
+    const x=left?-5.75:18.75,split=left?-2.1:15.1
+    const warning=left?1052:1110
+    const curve=sign(p,'curveRight',x,-warning,3.514,2.35)
+    if(left)curve.scale.x*=-1
+    guideBoard(p,x,1.696,warning-.07,1.66,1.35,'advisory')
+    box(p,steel,split,1.52,-1186,.11,3.04,.11)
+    guideBoard(p,split,2.55,1186,3.43,2.36,left?'leftGore':'gore')
   }
-  if(d===1200)sign(p,'speed30',rampEdge(1250)+2.34,-1250,2.452,2.19)
+  if(d===1200){
+    const x=rampEdge(1250)+2.34
+    sign(p,'speed30',left?13-x:x,-1250,2.452,2.19)
+  }
   batch(p)
 }
 
-function overpass(p,d,arched){
-  const edge=outer(d)+6
+function overpass(p,d,arched,boundary){
+  const edge=boundary(d)+6
   const center=(edge-18)/2
   const rail=arched?0x526f79:0xb6bec4
   const base=arched?0xc68a69:concrete
@@ -251,7 +279,7 @@ function office(p,x,d,random){
 }
 
 // A hand-painted, postcard-style peach mural on the retaining wall.
-function mural(p){
+function mural(p,left){
   const face=paintText((c,w,h)=>{
     c.fillStyle='#215057'
     c.fillRect(0,0,w,h)
@@ -279,35 +307,35 @@ function mural(p){
     for(let i=4;i<h;i+=22)c.fillRect(0,i,w,1)
   },1024,224)
   face.transparent=false
-  label(p,face,21.202,2.37,-10,14.15,3.09).rotation.y=-PI/2
+  label(p,face,left?-4.202:21.202,2.37,left?-15:-10,14.15,3.09).rotation.y=left?PI/2:-PI/2
 }
-function scenery(parent,d,random,geometry){
-  const p=group(parent)
+function scenery(parent,d,random,geometry,left){
+  const p=civil(parent,left),edge=left?leftEdge:outer
   const trees=[]
   function tree(x,y,place,h){
     const near=Math.abs(x)<23&&y<.7
     // Offset buried roots at the rising edge of the cut. Keep the road and
     // signs clear even at the narrower openings by the exit.
-    trees.push({x,y,z:-place,h,near,seed:Math.round(place*71+x*11)})
+    trees.push({x:left?13-x:x,y,z:-place,h,near,seed:Math.round(place*71+x*11)})
   }
-  if(!d)mural(p)
+  if(!d)mural(parent,left)
   if(d===200||d===600||d===800||d===1300){
-    overpass(p,d===200?262:d+41,d===800||d===200)
+    overpass(p,d===200?262:d+41,d===800||d===200,edge)
   }
   for(let i=0;i<2;i++){
     const place=d+28+50*i
-    mast(p,0,place,0)
+    mast(p,0,place,left?1:0)
     if(place>1180)mast(p,rampEdge(place)+2.596,place,-1)
   }
-  guard(p,d,d+100,-14.274)
+  if(!left)guard(p,d,d+100,-14.274)
   if(d!==900&&d!==1100) {
     const mid=d===800?870:d===400?410:d+50
-    guard(p,d,mid,outer(d)+1.833,outer(mid)+1.833)
-    const end=outer(d+100)
-    guard(p,mid,d+100,outer(mid)+1.833,end+1.833)
+    guard(p,d,mid,edge(d)+1.833,edge(mid)+1.833)
+    const end=edge(d+100)
+    guard(p,mid,d+100,edge(mid)+1.833,end+1.833)
   } else {
-    guard(p,d,d+20,outer(d)+1.833,outer(d+20)+1.833)
-    guard(p,d+20,d+100,outer(d+20)+1.833,outer(d+100)+1.833)
+    guard(p,d,d+20,edge(d)+1.833,edge(d+20)+1.833)
+    guard(p,d+20,d+100,edge(d+20)+1.833,edge(d+100)+1.833)
   }
   if(d>=1100){
     const start=Math.max(1180,d)
@@ -325,7 +353,7 @@ function scenery(parent,d,random,geometry){
   for(const side of [-1,1]){
     const wall=side===-1 ? d>=400&&d<800 : d>=0&&d<200
     if(wall){
-      const x=side===1?21.6:-17.3
+      const x=side===1?edge(d)+5.1:-17.3
       box(p,0xb5aa97,x,2,-d-50,.51,4,100)
       box(p,0xd6c9b6,x,4.023,-d-50,.735,.2,100)
       for(let i=0;i<20;i++)box(p,0xa2927d,x,2,-d-2-i*5,.757,4.04,.41)
@@ -333,14 +361,14 @@ function scenery(parent,d,random,geometry){
     }
     for(let j=0;j<21;j++){
       const place=d+random()*100
-      const sightLine=place>605&&place<725||place>914&&place<1025
-      const x=side===1?Math.max(outer(place)+5,sightLine?26:0)+random()*14:-16-random()*16
+      const sightLine=place>605&&place<725||place>914&&place<1025||left&&place>210&&place<318
+      const x=side===1?Math.max(edge(place)+5,sightLine?26:0)+random()*14:-16-random()*16
       if(wall&&Math.abs(x)<22.621)continue
-      tree(x,side===1?Math.min(2.33,(x-outer(place)-2)*.237):0,place,5+random()*9)
+      tree(x,side===1?Math.min(2.33,(x-edge(place)-2)*.237):0,place,5+random()*9)
     }
     for(let i=0;i<3;i++){
       const distance=d+17+i*34
-      const x=side*(side===1?outer(distance)+36:47)
+      const x=side*(side===1?edge(distance)+36:47)
       if(random()<.78 || (d>=500&&d<=1000))office(p,x+side*random()*26,distance,random)
     }
   }
@@ -348,27 +376,43 @@ function scenery(parent,d,random,geometry){
   return roadside(parent,geometry,trees,576+d)
 }
 
-export function createFreeway(scene) {
-  const geometry=makePalette(true)
-  const sky=createHorizon(scene,geometry)
-  scene.fog=new T.Fog(0xe1e2df,118,329)
-  const setHov=roadbed(scene)
+// Build only the selected carriageway. Reuse the sky, palette and shared
+// sign meshes, and keep inactive routes out of the render traversal.
+function carriageway(scene,geometry,left){
+  const root=group(scene)
+  const setHov=roadbed(root,left)
   let seed=416
   const random=()=>((seed=seed*16807%2147483647)/2147483647)
   const zones=[]
   for(let d=-100;d<1550;d+=100){
-    const zone=group(scene)
-    guideSigns(zone,d)
-    const canopy=scenery(zone,d,random,geometry)
+    const zone=group(root)
+    guideSigns(zone,d,left)
+    const canopy=scenery(zone,d,random,geometry,left)
     zones.push({zone,canopy,mid:d+50})
   }
-  return function update(x,z,s){
-    setHov(!!s?.m.hov)
-    sky.position.set(x,0,z)
+  return {root,update(z,hov){
+    setHov?.(hov)
     for(const {zone,canopy,mid} of zones){
       const distance=Math.abs(-z-mid)
       zone.visible=distance<383
       canopy.visible=distance<155
     }
+  }}
+}
+
+export function createFreeway(scene) {
+  const geometry=makePalette(true)
+  const sky=createHorizon(scene,geometry)
+  scene.fog=new T.Fog(0xe1e2df,118,329)
+  let standard,piedmont
+  return function update(x,z,s){
+    const left=!!s?.m.leftExit
+    if(left)piedmont??=carriageway(scene,geometry,true)
+    else standard??=carriageway(scene,geometry,false)
+    if(standard)standard.root.visible=!left
+    if(piedmont)piedmont.root.visible=left
+    sky.position.set(x,0,z)
+    const active=left?piedmont:standard
+    active.update(z,!!s?.m.hov)
   }
 }

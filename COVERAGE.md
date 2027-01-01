@@ -28,17 +28,17 @@ The optional guide for drivers switching from left-side traffic adds four rules 
 
 ## Driving inventory
 
-There are **35 scored drives** across the course, skills lot and Midtown. The walkthrough, free drive, destinations and repeatable variants give additional practice without adding to that total.
+There are **36 scored drives** across the course, skills lot and Midtown. The walkthrough, free drive, destinations and repeatable variants give additional practice without adding to that total.
 
 | Activity | What the game checks | Tests |
 |---|---|---|
 | [Walkthrough](src/walkthrough.js) | Pauses between steps and highlights the next control. The first stop requires zero speed. | [Walkthrough](test/walkthrough.test.js) |
-| [30 course drives](src/lessons.js) | 13 core lessons, four freeway drives, one roundabout and 12 advanced lessons. Scenarios include signals, crossings, school zones, the school bus, rail gates, work crews, HOV access, night visibility and a braking queue in fog. | [City and freeway](test/drive.test.js), [input replays](test/replay.test.js), [roundabout](test/roundabout.test.js) |
+| [31 course drives](src/lessons.js) | 13 core lessons, five freeway drives, one roundabout and 12 advanced lessons. Scenarios include signals, crossings, school zones, the school bus, rail gates, work crews, HOV access, night visibility and a braking queue in fog. | [City and freeway](test/drive.test.js), [right exit](test/replay.test.js), [left exit](test/left-replay.test.js), [roundabout](test/roundabout.test.js) |
 | [Four lot maneuvers](src/lot.js) | Straight backing for about 50 ft, a three-point turn, parallel parking in a 22 × 10 ft bay and a reverse bay park. The reverse bay is extra practice inspired by learner reports. | [Lot replays](test/replay.test.js), [backing in Reverse](test/transmission.test.js) |
 | [Midtown](src/midtown.js) | Drive south along Peachtree toward the Fox Theatre with three signal patterns, opposing cars and lane boundaries. | [Peachtree](test/midtown.test.js) |
 | [City navigation](src/directions.js) | Choose one of seven stop-controlled destinations. Follow the route, yield to traffic and stop behind the destination line. A missed turn recalculates the route. A missed stop remains a driving fault. | [Directions](test/directions.test.js), [traffic](test/traffic.test.js) |
 | [Automatic transmission](src/transmission.js) | Park, Reverse, Neutral and Drive (PRND). Stop before shifting. In Reverse, the accelerator backs the car up. Freeways lock out reversing. | [Gear changes](test/transmission.test.js), [controls](test/input.test.js) |
-| [Two eight-stage mock tests](src/mock.js) | Road skills combines backing, parallel parking, a turnabout, a four-way stop, both turn directions, a pedestrian crossing and following distance. Challenge combines a reverse bay, reduced visibility, unusual signals, road hazards, a turn, a roundabout and a freeway. | [Stage coverage and resume](test/mock.test.js) |
+| [Two eight-stage mock tests](src/mock.js) | Road skills combines backing, parallel parking, a turnabout, a four-way stop, both turn directions, a pedestrian crossing and following distance. Challenge combines a reverse bay, reduced visibility, unusual signals, road hazards, a turn, a roundabout and either Move Over or a signed exit on the right or left. | [Stage coverage and resume](test/mock.test.js) |
 
 The [right-of-way picker](src/priority.js) offers **nine driving situations** across three of the scored lessons.
 

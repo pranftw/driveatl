@@ -46,7 +46,7 @@ export function shell(){
           <button id="tip" data-action="tip" data-hint="Driving tip" aria-label="Driving tip">${icon('Info',18)}</button>
         </div>
         <h1 id="lessonTitle"></h1>
-        <div id="steps"></div><div id="prompt"></div>
+        <div id="steps"></div><div id="prompt" aria-live="polite" aria-atomic="true"></div>
         <div id="coach" aria-live="polite" aria-atomic="true" hidden></div>
       </section>
       <aside id="navigation"><button class="map" data-action="map" aria-label="Expand route map">
@@ -165,6 +165,13 @@ export function drawMap(canvas,s,large=false){
    dot(0,0,13,'#374c42')
    const ring=Array.from({length:30},(_,i)=>[17*Math.sin(.41+i*.08),17*Math.cos(.41+i*.08)])
    path([[2.25,80],[2.25,21],...ring,[2.25,-21],[2.25,-57]],'#ffa257',3)
+ }else if(m.leftExit){
+   // The deceleration lane is on the driver's left. No HOV or entry lane here.
+   ctx.fillStyle='#474e56';ctx.fillRect(.5,-1600,12,1710)
+   for(const x of [4.5,8.5])path([[x,-1600],[x,80]],'#89929d',.4,[3,3])
+   path([[.5,-870],[-1.5,-920],[-1.5,-1120],[-33.75,-1550]],'#5b636c',4)
+   path([[.5,80],[.5,-870],[-3.5,-920],[-3.5,-1120],[-35.75,-1550]],'#ffdc81',.55)
+   path([[6.5,8],[6.5,-530],[2.5,-570],[2.5,-945],[-1.5,-985],[-1.5,-1120],[-18.75,-1350]],'#ffa257',1.7)
  }else if(m.move){
    ctx.fillStyle='#474e56';ctx.fillRect(-13,-1600,26,1710)
    for(let x of [-8.5,-4.5,4.5,8.5])path([[x,-1600],[x,80]],'#89929d',.4,[3,3])
@@ -267,7 +274,7 @@ export function displayLesson(s,transition=false){
  for(const el of $('extra').children)el.hidden=!special.includes(el.dataset.key)
  lastChecks=null;lastGauge=null;lastMap=-1;lastMessage=undefined
  $('steps').innerHTML=m.free?'<p id="free"></p>':(transition&&switchTips[m.id]||m.steps).map(t=>'<div class="step"><span></span>'+t+'</div>').join('')
- $('street').textContent=m.midtown?'Peachtree St NE':m.circle?'Peachtree St':m.lot?'Skills course':m.highway?'I-75 / 85 North':avenues[m.x/100+1]
+ $('street').textContent=m.midtown?'Peachtree St NE':m.circle?'Peachtree St':m.lot?'Skills course':m.leftExit?'Piedmont Ave':m.highway?'I-75 / 85 North':avenues[m.x/100+1]
 }
 function coach(s){
  const panel=$('coach')
@@ -311,7 +318,7 @@ export function updateHud(s,keys,assist,view,transition=false){
    const pending=s.checks.findIndex(t=>!t)
    document.querySelectorAll('.step').forEach((el,i)=>{
      el.className='step '+(s.checks[i]?'done':pending===i?'now':'')
-     el.firstChild.innerHTML=s.checks[i]?icon('CircleCheck',17):pending===i?icon('ArrowRight',18):icon('Circle',14)
+     el.firstChild.innerHTML=s.checks[i]?icon('CircleCheck',17):icon('ArrowRight',18)
      if(pending===i)el.setAttribute('aria-current','step')
      else el.removeAttribute('aria-current')
    })
@@ -332,6 +339,9 @@ export function updateHud(s,keys,assist,view,transition=false){
    for(const b of document.querySelectorAll('.indicators button'))b.classList.toggle('lit',c.signal===(b.dataset.key==='signalL'?-1:1))
    const cruise=$('extra').querySelector('[data-key=cruise]')
    cruise.classList.toggle('lit',!!s.cruise)
+   const preset=s.cruise||(s.road?.exited?30:50)
+   const cruiseHint=(s.cruise?'Cancel cruise at ':'Cruise at ')+preset+' mph · F'
+   if(cruise.dataset.hint!==cruiseHint)hint(cruise,cruiseHint)
    const light=$('extra').querySelector('[data-key=lights]')
    light.classList.toggle('lit',!!m.weather&&s.lamps!=='off')
    if(light.dataset.beam!==s.lamps&&m.weather){
@@ -351,7 +361,10 @@ export function updateHud(s,keys,assist,view,transition=false){
    if($('guide').firstChild){$('guide').replaceChildren();delete $('guide').dataset.cue}
    return
  }
- const toast=(!s.run||s.message?.transmission)&&s.message?.until>time?s.message:null
+ // On freeways the completed step already provides confirmation. Keep
+ // the center of the windshield clear for overhead signs and hazards.
+ const toast=(!s.run||s.message?.transmission)&&s.message?.until>time&&
+   !(m.highway&&s.message.kind==='good')?s.message:null
  if(toast!==lastMessage){
    $('toast').className=toast?toast.kind:''
    $('toast').innerHTML=toast?`${icon(toast.kind==='bad'?'AlertTriangle':'CircleCheck',21)}<div><b>${toast.title}</b><span>${toast.reason}</span></div>`:''
@@ -381,7 +394,6 @@ export function updateHud(s,keys,assist,view,transition=false){
    }else if(m.turn)guide=s.turnPath?'Follow the lane':turnCue(s,assist)
  }
  if(!m.highway&&!m.lot&&c.speed*mph>=s.limit-2&&!guide.includes('Brake')&&keys.forward)guide='Ease off the accelerator'
- if(m.highway&&s.cruise&&guide)guide+='  ·  Cruise '+s.cruise+' mph'
  if(m.weather&&s.lamps==='low'&&!guide)guide='Low beams on'
 
  guide=guide.replace(/ *· */g,'  ')
@@ -397,8 +409,10 @@ export function updateHud(s,keys,assist,view,transition=false){
    .replace(/^V \+ B \+ →  /,'Look back · ').replace(/^V \+ B  /,'Look back · ')
    .replace(/^[B↑] \+ [←→]  /,'').replace(/^[VBXZFL↑↓] +/,'')
  if(!assist&&!m.free||s.run)guide=''
- if(m.hov&&!s.moving&&!s.run)guide='Accelerate to start'
+ if((m.hov||m.leftExit)&&!s.moving&&!s.run)guide='Accelerate to start'
+ if(m.highway)guide=guide.replace(/  +/g,' · ')
  if($('guide').dataset.cue!==guide){
+   $('prompt').classList.toggle('moving',!!s.moving)
    $('guide').dataset.cue=guide
    for(const el of [$('guide'),$('prompt')]){
      el.replaceChildren()

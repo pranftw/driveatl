@@ -102,7 +102,7 @@
 .response:last-child{border-bottom:1px solid var(--hairline)}
 .choice-key{margin-left:auto;font-size:1rem;font-weight:500;color:var(--text)}
 .choice-marker{display:grid;place-items:center;width:20px;height:20px;flex:none}
-.response:not(.correct,.incorrect,.picked) .choice-marker{color:var(--text)}
+.response:not(.correct,.incorrect,.picked) .choice-marker{color:#fff}
 .response:disabled:not(.correct,.incorrect) .choice-marker{color:var(--hairline)}
 @media(pointer:coarse){.choice-key{display:none}}
 .response:focus-visible{z-index:1}

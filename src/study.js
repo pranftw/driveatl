@@ -264,7 +264,7 @@ export function createStudy(root,data,save,toDrive,goPage){
           const selected=pick===n
           const cls=reveal?(q.answer===n?'correct':selected?'incorrect':''):selected?'picked':''
           const key='ABC'[j]
-          const marker=icon(cls==='incorrect'?'CircleX':cls?'CircleCheck':'Circle',20)
+          const marker=icon(cls==='incorrect'?'CircleX':cls?'CircleCheck':'ArrowRight',20)
           return `<button data-study="ans:${n}" class="response ${cls}" aria-keyshortcuts="${key}" aria-pressed="${selected}" ${reveal?'disabled':''}><span class="choice-marker" aria-hidden="true">${marker}</span><span>${q.choices[n]}</span><span aria-hidden="true" class="choice-key">${key}</span></button>`
         }).join('')}</div>
         ${reveal?`<div role="status" class="explain ${pick===q.answer?'':'miss'}"><h4>${pick===q.answer?'Correct':'Review this rule'}</h4><p id="study-reason">${q.explanation}</p>${link(q.source)}</div>`:''}

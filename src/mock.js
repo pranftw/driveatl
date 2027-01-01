@@ -22,7 +22,7 @@ export function mockIds(mode='road',random=Math.random){
       pick('school','bus','work'),
       visibility==='nightwalk'?pick('red','posted'):pick('red','posted','pedgreen'),
       visibility==='fogqueue'?'rail':pick('brakes','rail'),
-      'circle',pick('move','highway')
+      'circle',pick('move','highway','leftExit')
     ]
   }
   throw new RangeError('Unknown mock drive '+mode)
@@ -33,7 +33,7 @@ const destinations={
   back:'Back straight 50 ft',parallel:'Park parallel to the right curb',
   turnabout:'Make a three-point turn',reverse:'Back into the bay on the right',
   left:'Turn left',right:'Turn right',red:'Turn right',posted:'Turn right',pedgreen:'Turn right',
-  circle:'Take the second exit',move:'Pass the patrol car',highway:'Take Exit 249D'
+  circle:'Take the second exit',move:'Pass the patrol car',highway:'Take Exit 249D',leftExit:'Take Exit 12 for Piedmont Ave'
 }
 export function mockObjective(id){
   return destinations[id]||'Continue straight'

@@ -1,5 +1,6 @@
 // Start Vite first. Run with node scripts/drive-browser.mjs [URL] [chromium|webkit].
 // On Chromium, TOUCH=1 adds touch drives and TOUCH=only runs them on their own.
+// FREEWAY_ONLY=1 restricts both runs to freeway lessons.
 // The generated replay contains key transitions, no direct edits to the car.
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
@@ -10,6 +11,7 @@ import {replay} from './drives.mjs'
 const url=new URL(process.argv[2]||'http://localhost:3000/')
 url.searchParams.set('test','1')
 const isWebkit=process.argv[3]==='webkit'
+const freeway=id=>routes.some(m=>m.id===id&&m.highway)
 const browser=await (isWebkit?webkit.launch():chromium.launch({
   executablePath:process.env.CHROMIUM_PATH||(existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),
   args:['--enable-unsafe-swiftshader']
@@ -42,6 +44,9 @@ async function browserReplays(){
     ['solo',true,{shifts:[[210,'L'],[325,'R'],[500,'R'],[962,'R']]}],
     ['solo',true,{shifts:[[901,'R'],[995,'R']]}],
     ['solo',false,{shifts:[[901,'R'],[995,'R']]}],['solo',true,{shifts:[]}],
+    ['leftExit',true,{shifts:[[901,'L'],[995,'L']]}],
+    ['leftExit',false,{shifts:[[901,'L'],[995,'L']]}],
+    ['leftExit',true,{shifts:[[300,'L']]}],['leftExit',false,{shifts:[[300,'L']]}],
     ['brakes',true,{early:true}],
     ['pedgreen',true,{roll:true}],['blackout',true,{roll:true}],
     ['flashred',true,{roll:true}],['brakes',true,{roll:true}],
@@ -50,7 +55,7 @@ async function browserReplays(){
     ['parallel',true,{noSignal:true}],['turnabout',true,{noLook:true}],
     ['reverse',false,{noLook:true}],['back',true,{noLook:true}]
   ]
-  const selected=process.env.FREEWAY_ONLY?cases.filter(([id])=>['highway','hov','solo','move'].includes(id)):cases
+  const selected=process.env.FREEWAY_ONLY?cases.filter(([id])=>freeway(id)):cases
   for(const [id,assist,options] of selected){
     const {actions,s:expected}=replay(id,assist,options)
     const result=await page.evaluate(({id,assist,actions,variant})=>{
@@ -109,11 +114,13 @@ async function driveByTouch(browser,url) {
   const cross=[[3250,'forward'],[3000]]
   const approach=[[3450,'forward'],[880],[2000,'brake']]
   const park=[[80,'signalR'],[80,'rear']]
+  const changeLeft=[[90,'signalL'],[580],[400,'rear'],[320],[400,'lookL'],[670],[120,'left']]
   const peachtree=replay('midtown').actions.map(({ms,down})=>[ms,...down])
   const drives=[
     ['midtown',393,852,peachtree],
-    ['hov',390,844,[[120,'forward'],[8160],[90,'signalL'],[580],[400,'rear'],[320],[400,'lookL'],
-      [670],[120,'left'],[18010],[90,'signalR'],[580],[400,'rear'],[320],[400,'lookR'],[670],
+    ['leftExit',844,390,[[120,'forward'],[10840],...changeLeft,[27030],...changeLeft,
+      [1950],[1150,'brake'],[100,'cruise'],[24500]]],
+    ['hov',390,844,[[120,'forward'],[8160],...changeLeft,[18010],[90,'signalR'],[580],[400,'rear'],[320],[400,'lookR'],[670],
       [120,'right'],[11500]]],
     ['intro',320,568,[[2800,'forward'],[1800,'brake'],[2110,'forward'],[1400,'brake'],...cross]],
     ['right',390,844,[[100,'signalR'],...approach,[100,'right'],...cross]],
@@ -128,6 +135,7 @@ async function driveByTouch(browser,url) {
       [120,'right'],[1950],[1150,'brake'],[100,'cruise'],[24500]]]
   ]
   for(const [route,width,height,inputs] of drives){
+    if(process.env.FREEWAY_ONLY&&!freeway(route))continue
     await page.setViewportSize({width,height})
     await page.evaluate(route=>window.driveTest.start(route),route)
     for(const [i,[ms,...keys]] of inputs.entries()){

@@ -52,8 +52,11 @@ function makeDriver(m,assist,opts){
   }
   function freeway(s,k){
     const d=-s.car.z,v=s.car.speed*mph
-    k.cruise=!s.time
-    const shifts=m.move?[[480,'L']]:m.solo?[[500,'R'],[962,'R']]:
+    // The left exit begins with cruise already set. A tap on the
+    // accelerator starts this drive without switching cruise off.
+    if(m.leftExit)k.forward=!s.time
+    else k.cruise=!s.time
+    const shifts=m.leftExit?[[300,'L'],[962,'L']]:m.move?[[480,'L']]:m.solo?[[500,'R'],[962,'R']]:
       m.hov?[[240,'L'],[700,'R']]:[[140,'L'],[962,'R']]
     for(const [at,dir] of opts.shifts||shifts){
       const reaches=point=>prior<point&&d>=point
@@ -62,10 +65,14 @@ function makeDriver(m,assist,opts){
       if(reaches(at-24)&&!opts.noLook)k['look'+dir]=true
       if(reaches(at)||!assist&&d>=at&&d<at+28.5)k[dir==='L'?'left':'right']=true
     }
-    if(!m.move&&d>=1008){
+    if(!m.move&&d>=1008&&(!m.leftExit||s.road.exited)){
       k.brake=v>30.1
       if(!s.cruise&&v<30)k.cruise=true
-      if(!assist&&d>=1118)k.right=s.car.x<14.54+.075*Math.max(0,d-1120)
+      if(!assist&&d>=1118){
+        const bend=.075*Math.max(0,d-1120)
+        if(m.leftExit)k.left=s.car.x> -1.54-bend
+        else k.right=s.car.x<14.54+bend
+      }
     }
     prior=d
   }

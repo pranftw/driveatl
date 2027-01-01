@@ -299,8 +299,8 @@ function act(action){
  case 'shift':return setShiftOpen(!$('shifter').classList.contains('open'))
  case 'skip':return go(course[0])
  case 'freeways':
-   return modal('freeways','Atlanta · I-75 / I-85','Freeway practice',`
-   <p>Match the flow, check for a gap and read the lane signs. The carpool lane on the Connector and the tolled Express Lanes have different rules.</p>
+   return modal('freeways','Atlanta','Freeway practice',`
+   <p>Practice merging, reading lane signs and taking exits on either side. The Piedmont Ave interchange is fictional.</p>
    ${driveList(course.filter(m=>m.highway))}
    <div class="buttons">${btn('freeway-rules','Signs and decisions','BookOpen','primary')}${btn('lessons','All drives')}</div>
    ${legal}`,true)

@@ -45,8 +45,8 @@ The controls, instruments and study signs are SVG. The maps draw paths and label
 
 ## Scope
 
-- 30 road lessons, four parking and maneuver drills, a mapped Peachtree Street drive and a separate free drive. Two eight-stage mock drives hide coaching. Clean graded drives earn peaches, and unassisted results are tracked separately.
-- The freeway shortcut in the drive list opens merging and exiting, carpool and solo HOV drives, Move Over and a link to the sign and decision collection. The permit page has a direct link to the collection. HOV openings and traffic are constructed exercises.
+- 31 road lessons, four parking and maneuver drills, a mapped Peachtree Street drive and a separate free drive. Two eight-stage mock drives hide coaching. Clean graded drives earn peaches, and unassisted results are tracked separately.
+- The freeway shortcut in the drive list opens merging, right and left exits, carpool and solo HOV drives, Move Over and a link to the sign and decision collection. For the left exit, choose **A signed left exit** and follow Exit 12 for Piedmont Ave. This interchange is fictional. The permit page has a direct link to the collection. HOV openings and traffic are constructed exercises.
 - The knowledge test uses separate 20-item Rules and Signs sections. The DDS threshold is 15 correct in **each**. Daily challenges share five Atlanta questions by local date. The first score is saved and the user can copy a result or download an image. No post is made automatically.
 - `driveATL.1` stores progress, settings, exam state and daily attempts in local storage. `driveATL.active` stores active driving state in session storage. Use the same tab and origin for a driving resume. Storage and availability on file URLs depend on browser settings. There is no sync service.
 - [Coverage](COVERAGE.md), [sign inventory](SIGN-COVERAGE.md) and [research notes](RESEARCH.md) describe the evidence and gaps. This independent study tool cannot certify a driver or provide supervised hours.

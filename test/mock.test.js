@@ -40,10 +40,10 @@ const visibility=['fog','night','nightwalk','fogqueue']
 const challenges=visibility.flatMap((weather,i)=>{
   const choices=[3,3,weather==='nightwalk'?2:3]
   if(weather!=='fogqueue')choices.push(2)
-  return combinations('challenge',[...choices,2],[(i+.5)/visibility.length])
+  return combinations('challenge',[...choices,3],[(i+.5)/visibility.length])
 })
 test('The challenge varies hazards without repeating a queue or pedestrian crossing',()=>{
-  assert.equal(new Set(challenges.map(ids=>ids.join(','))).size,342)
+  assert.equal(new Set(challenges.map(ids=>ids.join(','))).size,513)
   for(const ids of challenges){
     assert.equal(ids[0],'reverse')
     assert.ok(visibility.includes(ids[1]))
@@ -54,7 +54,7 @@ test('The challenge varies hazards without repeating a queue or pedestrian cross
     if(ids[1]==='nightwalk')assert.notEqual(ids[4],'pedgreen')
     if(ids[1]==='fogqueue')assert.equal(ids[5],'rail')
     assert.equal(ids[6],'circle')
-    assert.ok(['move','highway'].includes(ids[7]))
+    assert.ok(['move','highway','leftExit'].includes(ids[7]))
   }
 })
 

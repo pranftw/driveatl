@@ -3,8 +3,8 @@ import {board} from './signGeometry.js'
 
 const green=0x007254,white=0xffffff,ink=0x15181d
 
-function arrow(art,field,x,y,scale,exit=false){
-  const a=exit?-3*Math.PI/4:0
+function arrow(art,field,x,y,scale,exit=0){
+  const a=-exit*3*Math.PI/4
   const c=scale*Math.cos(a),s=scale*Math.sin(a)
   const points=[[-12,-45],[12,-45],[12,10],[48,-8],[48,11],[0,46],[-48,11],[-48,-8],[-12,10]]
   art.shape(points.map(([u,v])=>new T.Vector2(x+u*c-v*s,y+u*s+v*c)),white,field)
@@ -75,7 +75,7 @@ function spring(advance){
     art.text(field,'Spring St',w/2,132,109,687)
     art.text(field,'W Peachtree St',w/2,243,93,690)
     if(advance)art.text(field,'1/4 MILE',w/2,400,98,600)
-    else arrow(art,field,w/2,360,1.76,true)
+    else arrow(art,field,w/2,360,1.76,1)
   }
 }
 
@@ -88,7 +88,33 @@ function gore(art,w,h){
   const field=art.panel(w,h,green)
   art.text(field,'EXIT',w/2,99,96,329)
   art.text(field,'249D',w/2,218,126,401)
-  arrow(art,field,w/2,284,.85,true)
+  arrow(art,field,w/2,284,.85,1)
+}
+
+// MUTCD 2E.22. The black-on-yellow LEFT panel sits above EXIT on the
+// upper-left edge of the sign. The number stays white on guide green.
+function leftNumber(art,w,h){
+  const field=art.panel(w,h,green)
+  const yellow=art.rect(18,18,268,94,0xffca09,field)
+  art.text(yellow,'LEFT',152,96,88,229,ink)
+  art.text(field,'EXIT',152,206,102,241)
+  art.text(field,'12',391,184,174,193)
+}
+
+function piedmont(message){
+  return (art,w,h)=>{
+    const field=art.panel(w,h,green)
+    art.text(field,'Piedmont',w/2,140,117,689)
+    art.text(field,'Ave',w/2,253,114,402)
+    if(message)art.text(field,message,w/2,402,90,w-84)
+    else arrow(art,field,w/2,364,1.72,-1)
+  }
+}
+
+function leftGore(art,w,h){
+  const field=art.panel(w,h,green)
+  art.text(field,'EXIT 12',w/2,137,113,w-68)
+  arrow(art,field,w/2,248,1.38,-1)
 }
 
 function advisory(art,w,h){
@@ -145,6 +171,9 @@ export const guides={
   hovOnly:[hov(true),576,469],hovDashes:[hov(false),576,469],
   upcoming:[spring(true),768,480],turnoff:[spring(false),768,480],
   exitNumber:[exitNumber,640,160],gore:[gore,512,349],advisory:[advisory,384,307],
+  leftNumber:[leftNumber,512,242],leftGore:[leftGore,512,349],
+  leftAdvance:[piedmont('USE LEFT LANE'),768,480],leftHalf:[piedmont('1/2 MILE'),768,480],
+  leftQuarter:[piedmont('1/4 MILE'),768,480],leftTurn:[piedmont(),768,480],
   diagram:[diagram,720,480],chevrons:[chevrons,640,216]
 }
 

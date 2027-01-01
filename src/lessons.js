@@ -42,6 +42,8 @@ export const lessons=[
 export const free=lesson('free','City drive','stop',[],'Explore the street grid. Obey signs, use your signals and stop at red lights. The map marks the limits of this practice district.',0,100,{free:true,start:42})
 export const highway=lesson('highway','Freeway driving','freeway',['Match speed and merge left','Keep a safe following gap','Keep right for Exit 249D'],
   'Use the entrance lane to match traffic. Yield, signal, check mirrors and your blind spot, then merge into a safe gap. Leave at least three seconds in this exercise. Prepare in the rightmost through lane before Exit 249D opens. Signal and check again, move into the deceleration lane and slow before the bend. A signed left exit needs the left lane.',0,0,{start:0,highway:true,sign:'merge'})
+export const leftExit=lesson('leftExit','A signed left exit','freeway',['Keep a three-second gap','Move left for Exit 12','Slow in the exit lane'],
+  'Follow the LEFT sign for Piedmont Ave. Signal and check your mirrors and left blind spot before each move. Get into the leftmost through lane before the exit lane opens, then cross the dashes when clear. Slow in the exit lane before the curve. If you miss the opening, take the next exit. This interchange is fictional.',0,0,{start:0,highway:true,leftExit:true,sign:'exitLeft'})
 export const hov=lesson('hov','HOV with a passenger','freeway',['Enter over the first dashed line','Keep a three-second gap','Leave at the next opening'],
   'You and one passenger meet the posted HOV 2+ requirement. The diamond marks the reserved lane. Signal, check your mirrors and blind spot, then yield before moving. Enter and leave only through the dashed openings. Never cross the double solid white lines.',0,0,{start:0,highway:true,hov:true,sign:'hovEntry'})
 export const solo=lesson('solo','Solo on the Connector','freeway',['Stay out of the HOV lane','Get into the right lane early','Take Exit 249D for Spring St'],
@@ -444,4 +446,4 @@ export const advanced=[
   lesson('gaps','Finding a safe gap','yield',['Slow down at YIELD','Check for a second vehicle',through],
     'Traffic changes each drive. Slow down, check both ways and stop if needed. Another car may approach from the opposite side. If the road is clear, continue at a safe speed. This exercise targets 12 mph or less on approach.',100,100,{sign:'yield'})
 ]
-export const course=[...lessons,highway,hov,solo,move,circle,...advanced]
+export const course=[...lessons,highway,hov,solo,move,leftExit,circle,...advanced]

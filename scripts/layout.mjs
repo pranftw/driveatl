@@ -21,7 +21,7 @@ const tablets=[[768,1024,24,0,20],[1024,768]]
 const desktops=[[820,600],[960,540],[1081,720],[1366,768],[1440,900],[1920,1080]]
 const district=['rear','backward','lookL','lookR']
 const controls={tour:[],accelerate:[],glance:['lookL','lookR'],intro:[],night:['lights'],tie:['lookL','lookR'],
-  highway:['rear','lookL','lookR','cruise'],parallel:['rear','backward'],free:district}
+  highway:['rear','lookL','lookR','cruise'],leftExit:['rear','lookL','lookR','cruise'],parallel:['rear','backward'],free:district}
 
 function audit({id,expected,touch,top,bottom,left,right}){
   const issues=[]
@@ -94,6 +94,10 @@ function audit({id,expected,touch,top,bottom,left,right}){
       }))issues.push(name(pin)+' overlaps another pin')
     }
   }
+  if(id==='highway'||id==='leftExit'){
+    if(visible('#guide,#toast.good').length)issues.push('freeway cue obscures guide signs')
+    if(!visible('.lesson #prompt').length)issues.push('missing freeway cue')
+  }
   if(id==='priority'){
     const cases=visible('.case')
     if(cases.length!==9)issues.push('missing situations')
@@ -118,6 +122,11 @@ function audit({id,expected,touch,top,bottom,left,right}){
   for(const row of visible(panel?'.legend>div':'.instruction,.step,.routing #lessonTitle,.location,.blinks')){
     const r=row.getBoundingClientRect()
     if(row.matches('.step')&&!row.querySelector('svg.icon :is(circle,path)'))issues.push('missing step icon')
+    if(row.matches('.step:not(.done)')){
+      const glyph=row.querySelector('svg.icon')
+      if(!glyph?.querySelector('path')||glyph.querySelector('circle'))issues.push('expected arrow on unfinished step')
+      if(glyph&&!row.matches('.now')&&getComputedStyle(glyph).color!=='rgb(255, 255, 255)')issues.push('pending arrow must be white')
+    }
     if(row.matches('.step.now')&&!row.matches('[aria-current=step]'))issues.push('unmarked current step')
     if(row.scrollWidth>row.clientWidth+1)issues.push(name(row)+' clipped')
     if(row.matches('.instruction,.legend>div')&&!!row.querySelector('kbd')===touch)issues.push('unexpected shortcut visibility')
