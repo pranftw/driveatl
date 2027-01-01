@@ -1,6 +1,7 @@
 // Original linked practice decisions. Each step continues after the safe
 // action, so the learner can recover from a mistake without losing the trip.
-// Sources are Georgia DDS manual sections in bank.js.
+// Each step links to a DDS rule or a local source in bank.js. The named
+// settings are real. Controls and traffic in these exercises are illustrative.
 function trip(id,title,summary,steps) {
   return {id,title,summary,steps}
 }
@@ -9,7 +10,247 @@ function step(source,scene,choices,answer,explanation,sign) {
 }
 
 export const scenarios = [
-  trip('garage','Your first Atlanta morning','Leave a garage, turn left and settle into right-hand traffic.',[
+  trip('peachtree','Which Peachtree?','Find the Fox Theatre without letting the map run the car.',[
+    step('fox','While parked, you check tickets for 660 Peachtree Street NE. The route lists a West Peachtree exit. Which address should you use?',
+      ['660 West Peachtree Street','660 Peachtree Street NE','The first result for Peachtree Road'],1,
+      'The Fox is on Peachtree Street NE. West Peachtree is a separate street. An exit name can describe the way in without being the destination.'),
+    step('s5','On the way, a friend sends a new parking pin. Your phone is in a cup holder. Traffic is creeping along North Avenue.',
+      ['Hold the phone low to check the pin','Rest it on your thigh to read the message','Have your passenger navigate or park legally first'],2,
+      'Georgia bars holding or supporting a phone with your body while driving. Even a mounted screen can steal attention from people and traffic.'),
+    step('s7','You reach a junction in a lane marked for a right turn only. You need to continue straight. There is no longer a safe gap to change lanes.',
+      ['Make the required turn when safe and reroute','Continue straight if the light is green','Wait for a gap in the intersection'],0,
+      'The lane arrow still controls when the light changes. Use the next legal route back.','rightOnly')
+  ]),
+
+  trip('brookwood','The Brookwood split','Choose between I-75 and I-85 as the Connector divides.',[
+    step('s8','Northbound past Midtown, signs list I-75 toward Marietta and I-85 toward Greenville. You need Marietta. Your passenger says both roads go north.',
+      ['Stay with any northbound arrow','Look for I-75 and its lane arrows now','Wait for a local Marietta street exit'],1,
+      'The routes share the Downtown Connector and then separate. Check the highway number, destination and arrows early enough to plan each lane change.'),
+    step('s8','One broken white line remains between you and the correct lanes. The car you just passed is still beside your rear door. Your signal is on.',
+      ['Hold your lane until you have room and recheck the blind spot','Start across so the other driver knows to ease up','Brake sharply and fall behind the car'],0,
+      'A signal announces your intentions. Make a visual check and leave enough space to see the vehicle you passed clearly in the rearview mirror.','brokenWhite'),
+    step('s8','You reach I-75 safely. Ahead, brakes light up across three lanes. A sedan moves into your following gap and the driver behind you is close.',
+      ['Close up to prevent another cut-in','Change lanes immediately toward the smallest queue','Ease off early and rebuild your stopping space'],2,
+      'Scanning beyond the next vehicle gives you time to slow progressively. Rebuild the cushion in front so you have room to brake gently.','brakeLights')
+  ]),
+
+  trip('match','The final whistle','Navigate the crowds around Mercedes-Benz Stadium.',[
+    step('stadium','You are driving for a rideshare service after a match. A passenger at Gate 1 asks you to meet in the nearest traffic lane.',
+      ['Check the event’s pickup zones and follow staff directions','Wait on Northside Drive in a travel lane','Arrange to meet on a freeway shoulder'],0,
+      'The stadium publishes designated rideshare zones and nearby MARTA options. Use the current event plan so crowds and cars meet in the right place.'),
+    step('s5','On Northside Drive an officer waves your lane past the turn to the pickup zone. Your light is green.',
+      ['Turn before the next group of fans arrives','Go where the officer directs and find a legal route back','Wait at the green light for the passenger to arrive'],1,
+      'An officer directing traffic takes precedence over the usual signal or turn. Watch for people crossing between groups.','greenLight'),
+    step('s5','At the permitted pickup a passenger reaches for the traffic-side door. A cyclist is riding through the gap beside you.',
+      ['Crack the door so the cyclist will slow','Open it because the car is parked','Keep it closed and use the curb side when safe'],2,
+      'A door must never block a passing rider. Check mirrors and look back before opening on the traffic side.','bicycle')
+  ]),
+
+  trip('reversible','Across the Chattahoochee','Read the overhead lane controls on the Roswell approach.',[
+    step('s7','On a three-lane stretch of South Atlanta Street, a green arrow points down over the center lane. The curb lane is busy. What does the arrow allow?',
+      ['Left turns only','Travel in your direction after a safe lane change','Passing without checking behind'],1,
+      'A downward green arrow opens that lane to your direction. Check mirrors and your blind spot, signal and enter only when clear.','greenLane'),
+    step('s7','You are now in that lane. The next overhead signal shows a steady yellow X. A safe opening is available on your right.',
+      ['Signal, check and clear the lane now','Continue straight until the red X','Wait in the lane for a left turn'],0,
+      'A steady yellow X means clear the lane. Georgia distinguishes it from a flashing yellow X, which permits a left turn.','yellowLane'),
+    step('s7','Back in the curb lane you pass a queue. The middle lane is empty under a red X, and the next intersection shows green.',
+      ['Use the center lane up to the intersection','Enter only to pass the queue','Remain out of the center lane'],2,
+      'The green light controls movement at the junction. The red X closes the lane to your direction even while it looks empty.','redLane')
+  ]),
+
+  trip('flood','A flooded underpass','Change plans during a summer storm on the west side.',[
+    step('s5','Afternoon sun still cuts through the clouds on Marietta Street. Heavy rain starts, but the automatic lights stay off.',
+      ['Switch on low-beam headlights and slow down','Leave just the parking lights on','Use high beams to see through the rain'],0,
+      'Georgia requires headlights in rain, even in daylight. Keep them low and give yourself extra space.','slippery'),
+    step('flood','Water now covers the road under a bridge. An SUV makes it through. You can see the far end but cannot see the pavement.',
+      ['Follow the SUV’s wheel tracks','Stay out of the water and find a safe way back','Walk in first to measure the depth'],1,
+      'Water can hide a washed-out road. Neither a larger vehicle making it across nor seeing the far end proves it is safe. Never enter floodwater on foot or by car.'),
+    step('flood','The map routes you around the block to the other end of the underpass. A barricade blocks only part of the road and the water looks lower.',
+      ['Pass on the dry shoulder','Move the barricade enough to squeeze by','Respect the closure and take a dry, open route'],2,
+      'Stay outside a flooded road closure. The surface underneath may still be damaged even as water recedes.','barricade')
+  ]),
+
+  trip('beacon','A trail crossing at dusk','Read the changing lights at a BeltLine trail crossing.',[
+    step('s7','Two red lamps sit above one yellow at a marked trail crossing. All are dark. A runner approaches the push button on the sidewalk.',
+      ['Treat this as a failed intersection light','Maintain speed until a red light appears','Scan the crossing and get ready to slow or stop'],2,
+      'A pedestrian hybrid beacon normally rests dark. The crosswalk is still active. Watch both ends for people entering it.','beaconDark'),
+    step('s7','The yellow lamp flashes, then holds steady. You can stop smoothly before the white line. The runner waits at the edge.',
+      ['Slow and prepare to stop for double red','Pass quickly while the runner is waiting','Watch for a green arrow next'],0,
+      'Steady yellow follows the flashing warning. When both red lights come on, drivers must stop.','beaconYellow'),
+    step('s7','You stopped for solid red. Now the red lamps flash alternately. The runner is clear, but a second walker remains in the crosswalk.',
+      ['Go as soon as the first person clears','Wait until the crossing is clear, then proceed cautiously','Wait until a green light appears'],1,
+      'Each driver must stop. Once pedestrians have cleared the crosswalk, you may proceed with caution during alternating red. This beacon has no green phase.','beaconFlash')
+  ]),
+
+  trip('airport','An early airport pickup','Collect a friend at Hartsfield-Jackson after a flight delay.',[
+    step('airport','You arrive before your friend. You want to park and walk in to meet them at the domestic terminal. Which option should you look for?',
+      ['International hourly parking','A bus loading aisle','Open domestic hourly parking'],2,
+      'ATL lists parking separately for domestic and international terminals. Check the current lot status and signs for the terminal your passenger is using.'),
+    step('s5','Your friend calls from outside. A parked car fills the only curb space near them. They want you to pull alongside it for ten seconds.',
+      ['Keep moving to a legal space','Stop beside the car with hazards on','Stop on the crosswalk just ahead'],0,
+      'The street side of a parked car and the crosswalk must stay clear. Brief passenger pickup does not justify double parking.'),
+    step('s8','On the way home your friend says their bag might be missing. You are on I-85 with an empty paved shoulder and an exit ahead.',
+      ['Pull onto the shoulder to search the trunk','Leave at an exit and park safely before checking','Stop in the striped space beside the ramp'],1,
+      'Save the shoulder for an emergency. Finding a bag can wait for a safe, legal stop off the expressway.')
+  ]),
+
+  trip('south','A trailer to McDonough','Check Peach Pass access on I-75 South before moving day.',[
+    step('peach','You plan to take the I-75 South Metro Express Lanes in a car with an active Peach Pass. A small rental trailer is hitched behind you.',
+      ['Plan to use the general lanes','Use the toll lane if the trailer is empty','Use the express lane only in daylight'],0,
+      'Peach Pass excludes vehicles with trailers on this corridor. A registered transponder alone does not qualify the combination.','expressOpen'),
+    step('peach','You return without the trailer. A major event has ended, and the overhead sign says the lanes are closed though the usual schedule says open.',
+      ['Rely on the posted weekly schedule','Wait on the shoulder for the next reversal','Follow the current signs and stay in general traffic'],2,
+      'The published schedule is approximate. Events and incidents can change when the reversible lanes operate in each direction.','expressClosed'),
+    step('s5','At the next entrance the access gate begins to close. The vehicle ahead makes it through with room to spare.',
+      ['Continue until the arm is horizontal','Remain outside the gated entrance','Follow the car if the toll reader is lit'],1,
+      'Georgia prohibits entering reversible express lanes when the gates are closing as well as when they are closed.')
+  ]),
+
+  trip('road-day','Your examiner is on camera','Practice a virtual DDS road test from setup to the first turn.',[
+    step('exam','You arrive for a virtual road test with a licensed 20-year-old friend and a licensed 25-year-old relative. Who can accompany you in the car?',
+      ['The 20-year-old because they hold a license','The 25-year-old licensed adult','Neither, because the examiner is remote'],1,
+      'A virtual examiner uses a dual-facing camera and hands-free device. A licensed adult aged 21 or older must be in the vehicle.'),
+    step('exam','The examiner asks for a straight backing exercise. The rear camera is clear and the car has a parking assist button.',
+      ['Look only at the image and steer straight','Let the parking system take over','Check the area, turn your head and look back while reversing slowly'],2,
+      'DDS asks you to look back throughout the maneuver and reverse about 50 feet in a smooth, straight line. Control the vehicle yourself.'),
+    step('exam','Now you are on the street. The examiner asks for a right turn. The signal is green, and a cyclist is already moving through the junction beside you.',
+      ['Signal and yield until the cyclist is clear before turning','Turn immediately to follow the instruction','Edge across the cyclist’s path to improve your view'],0,
+      'Your examiner gives a route. You decide when movement is safe. Approach in the proper lane, signal early and yield to anyone already crossing your path.','bikeLane')
+  ]),
+
+  trip('meter','One car per green','Join a metered ramp near Spaghetti Junction.',[
+    step('meter-ahead','Your turn onto an entrance ramp reveals a flashing yellow beacon. A curve hides the rest of the ramp.',
+      ['Slow smoothly and watch for a queue','Accelerate immediately to freeway speed','Wait under the yellow beacon'],0,
+      'The advance warning tells you to expect an active meter. A stopped line of vehicles could be out of view.','meterAhead'),
+    step('meter-sign','Two cars remain in your lane. The sign says one vehicle per green. The car in front moves, and you can still see green.',
+      ['Follow as long as the light stays green','Pass using the shoulder','Stop behind the line and wait for your own green'],2,
+      'One release goes to the first car. Each lane follows its own signal and the number on the posted plaque.','perGreen'),
+    step('s8','Your light turns green. Cars on the interstate are moving at 45 mph in a 55 zone. The first gap is too small.',
+      ['Enter immediately because your meter is green','Use the acceleration lane to match the flow and find a safe gap','Accelerate to 55 mph regardless of the queue'],1,
+      'The meter releases you onto the ramp. You must still yield at the merge. Check mirrors and blind spot, signal and enter beyond the solid boundary.','merge')
+  ]),
+
+  trip('hov-evening','A Sunday on the Connector','Read HOV eligibility, access markings and an approaching exit.',[
+    step('gdot-afv','You drive a solo electric car with a Georgia AFV tag. The HOV sign shows 2+ ONLY with no hours posted. It is a quiet Sunday.',
+      ['Use the lane because it is off-peak','Stay in the general lanes','Enter with a Peach Pass'],1,
+      'No weekend exception appears on this sign. GDOT confirms that the federal fuel-plate exception expired September 30, 2025.','hovAtlanta'),
+    step('s8','After picking up a friend, you return north on the Connector. The HOV lane is open. Two solid white lines separate it from you.',
+      ['Wait for a marked dashed opening','Move in after checking your mirrors','Cross only the first line and wait'],0,
+      'Two people satisfy HOV 2+. The double solid lines still prohibit crossing. When the lines open, signal and check your blind spot.','hovSolid'),
+    step('s8','You entered legally. Your right-side exit is approaching. The HOV lines are dashed again, but another car is alongside.',
+      ['Move across now and expect the other driver to yield','Stop in the diamond lane to wait','Wait for a safe gap at a legal opening, even if you miss the exit'],2,
+      'The dashed lines permit a move when clear. Plan ahead, check each lane and accept a missed exit over a rushed weave.','hovEntry')
+  ]),
+
+  trip('carpool','Three to Gwinnett','Set up an eligible I-85 trip, then finish it correctly.',[
+    step('verify','You and two friends are parked near Chamblee Tucker Road. You have an active Peach Pass Toll Personal account, a mounted transponder and $3 in the account.',
+      ['Only $1 is needed with three occupants','No balance is needed when carpooling','Bring the account to at least $5 before verifying'],2,
+      'For the I-85 benefit you have enough people, including the driver. Check the eligible account, transponder and minimum balance before the ride.','north85'),
+    step('verify','The balance now qualifies. Everyone is seated and the car is parked. Which action starts the carpool benefit?',
+      ['Verify all three occupants in Peach Pass Verify before driving','Take a photo after entering the lane','Use the ordinary payment app at the end'],0,
+      'Verify the three people before leaving. Keep the app running in the background. Never pick up the phone while driving.','expressOpen'),
+    step('pass-faq','You pull into a legal parking space at your destination. Your friends reach for the doors. What should happen before everyone leaves?',
+      ['Remove the transponder','Verify occupants again and select End Carpool','Leave the app to recognize an empty vehicle'],1,
+      'Reverify the carpool when parked at the destination and finish it in the app. The I-85 toll waiver depends on both checks.')
+  ]),
+
+  trip('toll','The second toll','Read changing prices between I-85 and the Extension.',[
+    step('pass-faq','The pictured rates are examples. You have a valid transponder, are traveling alone and plan to take the very next exit. Which amount applies?',
+      ['$1','$4','$5'],0,
+      'Read each line as a price from this entrance to the indicated exit. The top line is for the next exit. The two figures are not added.','tollRates'),
+    step('pass-faq','You change plans and stay in the lane. Another sign shows a higher entrance rate for new drivers. What happens to your current facility rate?',
+      ['The highest rate on your trip applies','Your rate stays set from entry, with the amount depending on your exit','The new sign doubles your charge'],1,
+      'Demand changes the entrance price. The rate is set at entry for this facility. Riding farther may still cost more.'),
+    step('peach85','Near Old Peachtree Road a yellow NEW TOLL RATES banner appears. You want to avoid a second facility charge.',
+      ['Ignore the banner because you already paid','Cross the marked buffer immediately','Follow signs to the next legal exit before the Extension'],2,
+      'The I-85 Express Lanes and Extension have separate prices. Paid travel on both can result in separate 85A and 85B entries.','newRates')
+  ]),
+
+  trip('akers','Akers Mill after the game','Use a reversible Northwest Corridor entrance after a late event.',[
+    step('peach-nwc','You are heading north from Cumberland. A friend remembers using the Akers Mill ramp as an exit in the morning. Why might it be an entrance now?',
+      ['The ramp can change direction with the express lanes','Anyone can use it either way after dark','A toll account lets you choose the direction'],0,
+      'The Northwest Corridor is reversible. At Akers Mill the ramp can serve southbound exits or northbound entries. Read the signs for the current direction.','expressOpen'),
+    step('verify','All three of you have used Peach Pass Verify on I-85. The Northwest Corridor is now open northbound. Does that carpool benefit carry over here?',
+      ['Yes, because the lane reverses','Yes, after the evening peak','No, plan on paying with a valid pass'],2,
+      'The Verify carpool benefit is specific to I-85 and its Extension. An ordinary private carpool must pay on the Northwest Corridor.'),
+    step('s5','As you approach, the gate begins lowering. You booked a meeting on the other side of town and the general lanes look slow.',
+      ['Use the emergency access gate','Stay outside and continue on an open route','Enter before the gate finishes moving'],1,
+      'Georgia bars entering a reversible express lane when the gate is closing or closed. No schedule or travel estimate overrides the barrier.','expressGate')
+  ]),
+
+  trip('override','The board changes','Make a paid solo trip on I-85 during an incident.',[
+    step('peach85','Your solo vehicle has a funded, accepted E-ZPass transponder. The I-85 Express board displays a toll and the entrance is open. Which trip is available?',
+      ['A free carpool trip','A normal paid trip','A paid trip only with two passengers'],1,
+      'I-85 accepts eligible interoperable toll accounts for payment. A partner account by itself cannot claim the Peach Pass Verify waiver.','tollRates'),
+    step('pass-faq','Before you enter, the price board changes to HOT 3+ ONLY. Traffic is building near an incident. You still have money in the account.',
+      ['Stay in general traffic','Pay the previous price and enter','Follow a bus onto the shoulder'],0,
+      'A temporary restriction can replace normal paid entry during an incident. A solo car must stay out when the sign requires three people.','hotOnly'),
+    step('s5','A patrol car with emergency lights is now stopped on your right shoulder. The next lane left is open to you, legal and clear.',
+      ['Continue beside it at the same speed','Stop in the travel lane','Check, signal and move over to leave a buffer'],2,
+      'Georgia requires a safe lane change away from this stopped emergency vehicle when possible. Look for people and debris.','emergencyShoulder')
+  ]),
+
+  trip('lane-drop','The disappearing lane','Recognize a lane drop and choose a safe exit speed.',[
+    step('exit-guide','You want to keep going straight on the freeway. The yellow EXIT ONLY panel points at your lane. Traffic to your left is bumper to bumper.',
+      ['Keep straight beyond the fork','Straddle the lane line until someone yields','Look early for a safe legal gap or take the exit'],2,
+      'This lane leaves the freeway. Signal and check early. If no opening develops, follow the lane and reroute.','exitOnly'),
+    step('s8','You stay in the lane. At the split another driver swerves toward you across the painted triangle.',
+      ['Ease off and create space while keeping a predictable path','Accelerate to defend the lane','Move into the striped triangle to block them'],0,
+      'Keep control and adjust for the immediate hazard. The striped area separates paths. Avoid a second sudden lane change.','exitSplit'),
+    step('ramp-advice','You reach a yellow 30 MPH ramp plaque. It has started raining, and the bend is tighter than you expected.',
+      ['Accelerate to hold exactly 30 mph','Slow before the bend and go below 30 if needed','Wait until mid-curve to brake hard'],1,
+      'Yellow gives a ramp advisory under favorable conditions. Ease off and reduce speed before turning so wet tires have more grip available for steering.','rampSpeed')
+  ]),
+
+  trip('perimeter','Rush hour on I-285','Balance a posted limit, following space and a tailgater.',[
+    step('s5','A regulatory sign on this stretch of I-285 says 55 mph. Your map still displays 65, and traffic in the next lane is faster.',
+      ['Use 55 as the maximum and slow further if conditions require','Use 65 until the map updates','Match the fastest lane to avoid being passed'],0,
+      'Official signs govern this section. Georgia’s general interstate speeds apply only where a different limit is not posted.','speed55'),
+    step('s8','A delivery van merges ahead. Counting from a bridge shadow gives you barely two seconds behind it, and the traffic is heavy.',
+      ['Close up so another car cannot get in','Ease off and rebuild a larger gap','Maintain exactly two seconds in all conditions'],1,
+      'DDS uses a two-second check in good conditions. Heavy traffic, darkness, construction and bad weather call for more room.','brakeLights'),
+    step('s5','Traffic opens. You have finished passing in the ordinary left lane. A faster car closes from behind. No hazard or left exit requires you to stay there.',
+      ['Stay left because you are doing the limit','Speed up to keep the driver behind you','Signal, check and move right when safe'],2,
+      'Georgia generally requires yielding the passing lane to faster approaching traffic even at the limit. Do not speed or force an unsafe lane change.')
+  ]),
+
+  trip('stranded','A flat near the airport','Choose between 511, 911 and a risky walk on the shoulder.',[
+    step('s8','A tire warning becomes a flat. You get fully onto a safe shoulder, clear of the travel lanes. Traffic is flying by.',
+      ['Switch on hazards and avoid exposure to traffic','Stand behind the car and wave','Walk up the shoulder carrying the tire'],0,
+      'Warn traffic without stepping into it. Avoid walking along the freeway. If possible, stay well clear of passing vehicles.','hazards'),
+    step('ga511','Nobody is injured and there is no immediate danger. You have your highway, direction and nearest mile marker. Who can arrange interstate roadside assistance?',
+      ['The DDS appointment line','Your toll billing office','Georgia 511, through a live operator'],2,
+      'From a safe place, dial 511 and ask for help. HERO serves metro Atlanta. CHAMP provides assistance elsewhere on Georgia interstates.','roadside511'),
+    step('ga511','While waiting safely away from the roadway, you see a crash with possible injuries and debris blocking two lanes. Which call takes priority now?',
+      ['Wait for the roadside unit to arrive','Call 911 and describe the location and injuries','Call the toll company to close the lane'],1,
+      'Immediate danger and possible injuries require an emergency call. Give direction, location and a description of the hazards from a safe place.','milepost')
+  ]),
+
+  trip('buffer','No room to move over','Protect a roadside crew when a truck blocks your escape lane.',[
+    step('s5','On a posted 55 mph section you see a stopped wrecker with warning lights on the right shoulder. A tractor-trailer occupies the lane to your left.',
+      ['Force the truck to slow for you','Slow below the limit to a safe speed and prepare to stop','Hold 55 because you cannot move over'],1,
+      'When you cannot make a safe lane change, reduce speed below the posted limit and be prepared to stop. A fixed five mph reduction may be unsafe.','emergencyShoulder'),
+    step('s9','The truck inches ahead before you reach the scene. Its trailer still overlaps the front of your car. A driver behind you flashes their lights.',
+      ['Move left behind the truck now','Accelerate along the shoulder','Stay slowed and look for a genuinely safe gap'],2,
+      'A vehicle overlapping yours leaves no room for a lane change. A flash from another driver does not clear your blind spot.'),
+    step('s5','Well before the wrecker, the lane to your left is now legal and clear. You have enough space around the truck and a clear blind spot.',
+      ['Signal and move over safely','Stay beside the wrecker because you already slowed','Stop next to the crew to ask if they need help'],0,
+      'The conditions have changed. Provide the buffer lane when a safe move is available. Stay alert until clear of the entire scene.','brokenWhite')
+  ]),
+
+  trip('transition','New side of the road','Rehearse the move from driving on the left to driving on the right.',[
+    step('guide','You learned in a right-hand-drive car. In a typical US car you feel too close to parked vehicles on the right. Where should you recalibrate?',
+      ['On a busy street by tracking your right mirror','In a quiet lot with your supervisor, parking and comparing gaps','In a narrow lane by hugging the yellow line'],1,
+      'The seat has moved across the car. Use a painted bay to check both edges. Park securely and get out to compare the actual gaps with what you saw from the seat.'),
+    step('s5','At the lot exit your old habit is to turn left into the near lane. The new street is a normal two-way road in Georgia.',
+      ['Use the near lane until a vehicle appears','Use the near lane, then change lanes','Yield, cross the near lane and turn onto the right half'],2,
+      'In Georgia the near lane carries traffic from your left. Look both ways for people and vehicles. Turn to the right of the new road’s centerline.','twoWay'),
+    step('s7','Next comes a single-lane roundabout. Your old instinct is to watch the right for approaching cars. Where does circulating traffic come from here?',
+      ['Your left','Your right','Either direction around the island'],0,
+      'Check the crossing, look left and yield to traffic already in the circle. Enter to the right and travel counterclockwise with the island on your left.','roundSingle')
+  ]),
+
+  trip('garage','A downtown garage','Exit across a busy sidewalk and turn onto a two-way street.',[
     step('s9','The garage ramp ends at a sidewalk. A runner is approaching from your right. From the driver’s seat, a pillar hides most of the street.',
       ['Creep across the sidewalk for a better view','Stop before the sidewalk and let the runner pass','Stop with the front wheels at the street edge'],1,
       'Keep the entire sidewalk clear. Once the runner passes, check both directions again and edge forward only where you can see.','pedestrian'),
@@ -33,7 +274,7 @@ export const scenarios = [
       'Your path includes the sidewalk. Wait for the person to clear before committing, then find a fresh opening all the way into the driveway.')
   ]),
 
-  trip('diamond','Why are we on the left?','Cross a diverging diamond interchange on the way to the freeway.',[
+  trip('diamond','Why are we on the left?','Follow Camp Creek Parkway through the diverging diamond at I-285.',[
     step('s8','A green signal and lane markings guide your traffic across to the left of opposing traffic on a bridge. You recognize a diverging diamond interchange.',
       ['Straighten across the paint to stay on the right','Follow the marked crossover in your lane','Treat the lanes across the bridge as one-way in either direction'],1,
       'This design deliberately moves traffic to the opposite side for part of the interchange. The signals and painted path control the crossover.','greenLight'),
@@ -186,7 +427,7 @@ export const scenarios = [
       'A quick correction back onto the pavement can send the car across traffic. With the tire failed and a safe shoulder available, let the car stop there.'),
     step('s8','The car is safely off the roadway. You can see a service sign about half a mile away and have a working phone.',
       ['Walk along the shoulder to the service station','Leave the lights off to conserve power','Activate hazard lights and call for assistance from a safe place'],2,
-      'Signal the breakdown with your flashers. Avoid walking along the freeway or standing near moving traffic to seek help.')
+      'Signal the breakdown with your flashers. Avoid walking along the freeway or standing near moving traffic to seek help.','services')
   ]),
 
   trip('country-pass','Behind a slow pickup','Plan a legal two-lane pass and check who is behind you.',[

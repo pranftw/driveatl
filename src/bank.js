@@ -28,6 +28,44 @@ export const sources = [
     description: 'Check residency rules, lawful status documents and Social Security requirements.' },
   { id: 'guide', title: 'DDS driving practice guide', url: dds + '/book/export/html/34836',
     description: 'See the supervised driving exercises on safety belts, lane changes, hill parking and driving after sunset.' },
+  { id: 'fox', title: 'Fox Theatre directions', url: 'https://www.foxtheatre.org/plan-your-visit/directions-parking',
+    description: 'Check the Peachtree Street address and the approach via the West Peachtree exit.' },
+  { id: 'stadium', title: 'Mercedes-Benz Stadium transport', url: 'https://www.mercedesbenzstadium.com/visit/parking-and-transportation',
+    description: 'Review event parking, nearby MARTA stops, bike valet and current rideshare zones.' },
+  { id: 'airport', title: 'ATL airport parking', url: 'https://www.atl.com/parking/',
+    description: 'Check domestic and international parking options, lot status and rates before leaving.' },
+  { id: 'peach', title: 'Peach Pass on I-75 South', url: 'https://peachpass.com/travel-the-express-lanes/i-75-south-metro-express-lanes/',
+    description: 'Check reversible express lane eligibility, direction changes and vehicle restrictions.' },
+  { id: 'flood', title: 'National Weather Service flood safety', url: 'https://www.weather.gov/safety/flood-turn-around-dont-drown',
+    description: 'Learn why an unfamiliar depth or a damaged road can make floodwater fatal.' },
+  { id:'gdot-afv', title:'GDOT HOV and HOT update', url:'https://www.dot.ga.gov/GDOT/Pages/AFV.aspx',
+    description:'See the September 30, 2025 expiration of the federal alternative fuel exemption.' },
+  { id:'gdot-meter', title:'GDOT ramp meters', url:'https://www.dot.ga.gov/GDOT/Pages/TrafficSignals.aspx#:~:text=Ramp%20Meters',
+    description:'Read Georgia’s red and green ramp signal instructions.' },
+  { id:'gdot-lanes', title:'GDOT express lane map', url:'https://www.dot.ga.gov/GDOT/Pages/ExpressLanes.aspx',
+    description:'Distinguish operating corridors from planned express lanes around Atlanta.' },
+  { id:'ga511', title:'Georgia 511 assistance', url:'https://511ga.org/about/faq#:~:text=Requesting%20Roadside%20Assistance',
+    description:'Learn how to request interstate roadside assistance and when to call 911.' },
+  { id:'hero', title:'GDOT HERO', url:'https://www.dot.ga.gov/GDOT/Pages/HERO.aspx',
+    description:'See what Highway Emergency Response Operators can do for stranded motorists in metro Atlanta.' },
+  { id:'peach85', title:'Peach Pass on I-85', url:'https://peachpass.com/travel-the-express-lanes/i-85-and-i-85-ext/',
+    description:'Check I-85 access, tolls, vehicle exclusions, eligible accounts and separate Extension charges.' },
+  { id:'peach-nwc', title:'Peach Pass on I-75 and I-575', url:'https://peachpass.com/travel-the-express-lanes/northwest-corridor/',
+    description:'Review Northwest Corridor directions and the reversible ramp at Akers Mill Road.' },
+  { id:'verify', title:'Peach Pass Verify', url:'https://peachpass.com/peachpassverify/',
+    description:'Check carpool verification and account requirements before driving.' },
+  { id:'pass-faq', title:'Peach Pass FAQs', url:'https://peachpass.com/faqs/',
+    description:'See incident messages, toll signs, carpool verification and motorcycle certification.' },
+  { id:'pass-cert', title:'Motorcycle certification', url:'https://peachpass.com/certification/',
+    description:'Check how to qualify for the I-85 motorcycle toll exemption.' },
+  { id:'meter-sign', title:'FHWA ramp plaques, §2B.56', url:'https://mutcd.fhwa.dot.gov/htm/2009/part2/part2b.htm#section2B56',
+    description:'See the one- and multi-lane ramp legends in the 2009 federal sign manual.' },
+  { id:'meter-ahead', title:'FHWA ramp signals, chapter 4I', url:'https://mutcd.fhwa.dot.gov/htm/2009/part4/part4i.htm',
+    description:'View metered ramp warnings and control signals in the 2009 federal sign manual.' },
+  { id:'exit-guide', title:'FHWA freeway signs, chapter 2E', url:'https://mutcd.fhwa.dot.gov/htm/2009/part2/part2e.htm',
+    description:'Read the 2009 federal guide sign examples for left exits and lane drops.' },
+  { id:'ramp-advice', title:'FHWA ramp speed, §2C.14', url:'https://mutcd.fhwa.dot.gov/htm/2009/part2/part2c.htm#section2C14',
+    description:'See the advisory speed sign examples in the 2009 federal sign manual.' },
   section(1, 'General Licensing Information'),
   section(2, 'Obtaining a License, Permit or Identification Card'),
   section(3, 'Testing Information'),
@@ -52,20 +90,13 @@ function topic(id, title, source, notes, rows) {
   }
 }
 
-topic('basics', 'From left to right', 's7', [
+topic('basics', 'Lanes and roundabouts', 's7', [
   'In Atlanta, stay right of the yellow centerline on a two-way street. Oncoming traffic passes on your left. Dashed white lines divide traffic moving your way.',
-  'After driving on the left in India, rehearse each turn before moving. Right is the short turn. Left crosses oncoming traffic. Aim for the right half of the new road.',
-  'Read speeds in miles per hour. At 25 mph you travel about 40 km/h. At 55 mph you travel about 89 km/h. For a quick estimate, multiply mph by 1.6.',
-  'Picture 3 feet as just under a meter and 100 feet as about 30 meters. For a 300-foot turn lane, picture about 91 meters. Keep the US numbers in mind for the test.',
-  'From a typical US driver’s seat on the left, the right side of the car is farther away. Practice judging both edges in an empty lot with your supervisor. On a two-way cross street, the near lane usually comes from your left.',
   'Roundabouts run counterclockwise. Look left for circulating vehicles, yield to them and keep the island on your left. Signal right as you exit.'
 ], [
   ['right-side', 'You leave a quiet parking lot onto a two-way street. Where should the yellow centerline be once you straighten out?',
     ['To your right', 'To your left', 'Under the middle of the car'], 1,
     'Stay on the right half of the street. A useful check after every turn is to find the yellow centerline on your left.'],
-  ['first-turn', 'You are used to driving on the left. At a normal Georgia crossroads, which turn crosses the oncoming lanes?',
-    ['A left turn', 'A right turn', 'Both turns'], 0,
-    'A left turn is the longer path here. Wait for a safe gap in oncoming traffic and check both crosswalks.', 's5'],
   ['right-lane', 'One right-turn lane leads onto a street with two lanes going your way. Which lane should you enter?',
     ['The lane beside the centerline', 'Whichever lane has more space', 'The lane nearest the right curb'], 2,
     'Keep the right turn tight and finish in the right lane. Make a separate, signaled lane change later if needed.', 's5'],
@@ -89,13 +120,7 @@ topic('basics', 'From left to right', 's7', [
     'Signal before leaving the circle. Check the exit crosswalk and remain stopped while the pedestrian crosses your path.'],
   ['near-traffic', 'You are stopped at the edge of a driveway facing a normal two-way street in Atlanta. Which traffic reaches you in the nearest lane?',
     ['Vehicles from your left', 'Vehicles from your right', 'Vehicles from either direction in that lane'], 0,
-    'Traffic keeps right. Scan left, ahead, right and back to the left, then check for people on both sides. A one-way street may have a different pattern.', 'guide'],
-  ['car-width', 'The right mirror of your US car seems close to parked cars. How can you learn the unfamiliar sight line safely?',
-    ['Steer with the yellow line beneath your seat', 'Keep looking at the right mirror as you drive', 'Practice with painted lines in an empty lot and check the gaps while parked'], 2,
-    'With your supervisor, line up beside a marking, park securely, then get out and compare the actual gap with what you saw from the seat. Repeat on each side.', 'guide'],
-  ['mph', 'The speed limit is 35 mph. Roughly what speed would that show on the km/h scale?',
-    ['22 km/h', '56 km/h', '70 km/h'], 1,
-    'One mile is about 1.61 km, so 35 mph is about 56 km/h. In Georgia, use the mph scale against posted speed limits.', 's5']
+    'Traffic keeps right. Scan left, ahead, right and back to the left, then check for people on both sides. A one-way street may have a different pattern.', 'guide']
 ])
 
 topic('priority', 'Stops and right of way', 's5', [
@@ -820,7 +845,7 @@ topic('documents', 'Traffic stops and driving documents', 'manual', [
   'Carry your physical license or permit. Know where the registration and proof of insurance are. Georgia’s digital ID is useful in some settings, but police can require your physical card.',
   'If an officer signals you to stop, signal and pull aside safely. Switch off the engine and audio. Turn on the interior light at night. Stay seated with your hands visible unless instructed otherwise.',
   'Wait for instructions before reaching for documents. If something is out of reach, tell the officer where it is and wait for acknowledgment.',
-  'For the road skills test, bring a safe, registered and insured vehicle. Practice backing slowly while looking behind, a turnabout, parallel parking within 18 inches of the curb, and safe driving without electronic assistance.'
+  'For the road skills test, bring a safe, registered and insured vehicle. Practice backing slowly while looking behind, a turnabout, parallel parking less than 18 inches of the curb, and safe driving without electronic assistance.'
 ], [
   ['pulled-over', 'A police officer signals you to pull over after dark. You have signaled and stopped safely. What does DDS advise next?',
     ['Get out and walk toward the officer', 'Find your documents in the glove box immediately', 'Turn off the engine, switch on the interior light and keep hands visible'], 2,
@@ -844,10 +869,9 @@ topic('documents', 'Traffic stops and driving documents', 'manual', [
 
 topic('permit', 'Your Georgia permit and license', 'permit', [
   'The Class CP learner’s permit is available from age 15. Submit the DDS form, check the document list and bring proof of identity, citizenship or lawful presence and Georgia residency. The permit fee is $10. Extra requirements apply under 18.',
-  'Expect a vision screening and two knowledge sections. Earn at least 15 out of 20 on Road Rules and separately on Road Signs. DDS lists Hindi among the languages for both. For a first attempt, start at least 30 minutes before closing.',
+  'Expect a vision screening and two knowledge sections. Earn at least 15 out of 20 on Road Rules and separately on Road Signs. DDS offers multiple test languages. For a first attempt, start at least 30 minutes before closing.',
   'With a CP permit, a driver licensed for Class C, age 21 or older and fit to take control must sit beside you. Simulated driving does not count as supervised road practice.',
   'If you are 18 or older and applying for the first time without a license, DDS also lists direct Class C application. See manual section 2 for the affidavit of 40 supervised hours, including six at night.',
-  'If you hold an Indian license, bring it and check Drivers from other nations. DDS does not list India for a test waiver. Plan for vision, knowledge and road tests. DDS gives new residents 30 days after establishing residency.',
   'For the knowledge test, keep phones, notes and writing materials outside the testing area. DDS lists a one-day wait after a first failure and seven days after a second. Check current appointment and fee rules before a retest.',
   'For teens, the usual Class D path starts at age 16 after at least one year and one day with a permit. Check Joshua’s Law driver education, supervised hours, alcohol and drug awareness training and school documentation. Class D has passenger limits and a midnight-to-5 a.m. driving ban.'
 ], [
@@ -857,9 +881,6 @@ topic('permit', 'Your Georgia permit and license', 'permit', [
   ['class-d-rides', 'A 17-year-old is eight months into a Georgia Class D license. How many friends under 21 from outside the family and household may ride along at once?',
     ['One', 'Three', 'None'], 0,
     'Class D limits passengers to immediate family for six months. In months seven through twelve, one nonfamily passenger under 21 is permitted. After the first year the limit is three.', 's6'],
-  ['overseas', 'You have become a Georgia resident and hold a regular Indian driver’s license. Which plan matches DDS guidance for obtaining a Georgia license?',
-    ['Exchange it without testing', 'Take only the vision screening', 'Bring it and prepare for vision, knowledge and road tests'], 2,
-    'Georgia’s listed reciprocal agreements do not include India. Check the foreign license page for documents, status and Social Security requirements.', 'foreign'],
   ['residence', 'A non-US citizen who drives has established Georgia residency. What general deadline does DDS give for obtaining a Georgia license?',
     ['Within 30 days of establishing residency', 'By the next visa renewal', 'At the end of the calendar year'], 0,
     'Check the DDS residency criteria early. Rules for a visitor with a valid foreign license differ from those for a new resident.', 'residency'],
@@ -872,4 +893,107 @@ topic('permit', 'Your Georgia permit and license', 'permit', [
   ['points', 'A 27-year-old Georgia driver accumulates traffic convictions. What is the general point threshold for license suspension?',
     ['15 points in 24 months', '12 points in 24 months', '18 points in 36 months'], 0,
     'Accumulating 15 or more points in 24 months triggers suspension. Younger drivers face stricter rules and some individual offenses can also trigger suspension.', 's10']
+])
+
+topic('roadtest', 'Road test checklist', 'exam', [
+  'Book through DDS. Bring the documents for your license class. Road test instructions are in English.',
+  'Arrange your passenger. Permit holders need a qualified supervisor. Virtual tests use a dual-facing camera, a hands-free call and a licensed adult aged 21 or older beside you. For traditional tests, the examiner rides with you.',
+  'Check the car. Bring a safe four-wheel vehicle, proof of liability insurance and valid registration and plates. Check lights, brakes and signals. See manual section 3 for temporary tag rules.',
+  'Check any rental agreement. It must list you as a driver and permit testing. Bring a copy and proof of insurance.',
+  'Back straight for about 50 feet. Turn your head and look behind throughout. Stay within the lines and under the 10 mph maximum. Drive without automated assistance.',
+  'Parallel park between the markers. The DDS manual describes a 22 by 10 foot bay. Center the car and aim for less than 18 inches from the curb.',
+  'Practice a three-point turn. DDS also lists two- and five-point turns. On the street, signal early, look both ways, yield and stop before the crosswalk.',
+  'The passing score is 75%. Review your score sheet with the examiner. Wait one day after a first failure, seven after a second or 30 after a failure caused by a crash or traffic violation. Retests require an appointment.'
+], [
+  ['test-rental', 'Your sister rents the car for your road test. The contract allows driver testing but names only her. What else do you need?',
+    ['Only her permission and the keys', 'A contract listing you as a driver and proof of insurance', 'A letter from your driving instructor'], 1,
+    'Bring the rental agreement for review. It must list you and allow driving tests. Bring valid insurance proof and meet the normal vehicle requirements.', 's3'],
+  ['test-camera', 'Your Georgia road test is virtual. Who rides in the car with you?',
+    ['Nobody, the camera replaces the passenger', 'Any passenger with a learner’s permit', 'A licensed adult who is at least 21'], 2,
+    'The examiner uses a dual-facing camera and hands-free connection. A licensed adult at least 21 years old must be in the vehicle.'],
+  ['test-backing', 'A straight backing exercise begins. The backup camera shows no obstacles. How should you complete the maneuver?',
+    ['Turn your head and look behind while backing slowly for about 50 feet', 'Look only at the screen and back until you reach 20 mph', 'Look behind at the start, then watch the hood'], 0,
+    'Keep looking behind you as you back. Stay straight, smooth and within the boundaries. The manual specifies no more than 10 mph.', 's3'],
+  ['test-curb', 'Your car is midway between two parking markers and 20 inches from the curb. What is the best target for the DDS test?',
+    ['Leave it where it is', 'Adjust safely to less than 18 inches', 'Put the passenger tires on the curb'], 1,
+    'DDS asks for a centered car less than 18 inches from the curb on its testing page. Make small adjustments after checking around you.'],
+  ['test-format', 'A friend says every Georgia driving test is a hands-free call. What does DDS list?',
+    ['Only a remote examiner', 'Only an examiner in your car', 'Both remote and in-car formats'], 2,
+    'Follow your own appointment instructions. A traditional test places the examiner in your passenger seat. Virtual tests use a camera and a hands-free call.'],
+  ['test-vehicle', 'Your insured car has an expired license plate. Can you use it for the road test as it is?',
+    ['No, the registration and plate must be valid too', 'Yes, with a licensed passenger', 'Yes, if the lights work'], 0,
+    'Before your appointment check registration, plate and liability coverage. The car must also pass a safety inspection.']
+])
+
+
+topic('managed', 'HOV and toll lanes', 'gdot-afv', [
+  'Read the sign before counting people. For an ordinary passenger car, HOV 2+ requires two occupants including the driver. A toll account cannot replace the second person. Use the posted hours and enter or leave only where markings permit.',
+  'Georgia’s alternative fuel exemption expired September 30, 2025. GDOT’s update supersedes older manual examples. A special plate alone no longer qualifies a solo driver for HOV or free I-85 travel.',
+  'I-85 and its Extension are toll facilities. One or two people normally pay with a valid pass. For a carpool waiver, bring three or more people including the driver, an active Peach Pass Toll Personal or Toll Corporate account with at least $5 and the registered transponder. Verify occupancy while parked before and after each trip in Peach Pass Verify.',
+  'I-75 South Metro and the I-75/I-575 Northwest Corridor are reversible. Follow current gates and signs. Ordinary carpools pay on these corridors, even with three people. Never enter a closed or closing gate.',
+  'Read the current Peach Pass vehicle rules before leaving. Trailer combinations are excluded from I-85 Express and I-75 South Metro. Certified motorcycle toll benefits are specific to I-85. Use general lanes whenever eligibility or toll access is uncertain.'
+], [
+  ['afv', 'You are alone in a Georgia electric car with an AFV plate. An older guide suggests you can use HOV lanes. What applies after September 30, 2025?',
+    ['The plate still replaces a passenger','Follow the current occupancy requirement','The old exception survives on weekends'],1,
+    'GDOT confirms that the federal alternative fuel exemption ended. A solo driver in this passenger car cannot use the HOV 2+ lane.'],
+  ['paid-solo', 'A driver with a valid Peach Pass and eligible car is alone. The I-85 Express entrance is open at a posted price. What is available?',
+    ['Paid travel at a permitted entry','A free ride because the pass is active','No access without a second occupant'],0,
+    'I-85 normally allows paid solo travel. Obey any temporary restrictions shown on the approach.', 'peach85'],
+  ['carpool-two', 'Two adults in a car meet HOV 2+. Does that also give them the I-85 carpool toll benefit?',
+    ['Yes, in daylight','Yes, whenever the freeway is crowded','No, that benefit requires at least three people and verification'],2,
+    'Count the driver. For the I-85 carpool benefit, meet the account, balance, transponder and verification requirements as well.', 'peach85'],
+  ['pass-balance', 'Your three-person carpool has an active Peach Pass Toll Personal account. What minimum balance does Peach Pass Verify require for the I-85 waiver?',
+    ['$0 because the trip is free','$5','$50'],1,
+    'Keep at least $5 in the eligible account. Verify occupancy before and after each trip.', 'verify'],
+  ['verify-end', 'You verified three occupants before leaving. Now you are parked at your destination. What completes the I-85 carpool verification?',
+    ['Reverify occupancy and select End Carpool','Close the app and wait for the toll reader','Remove the transponder'],0,
+    'Start while parked, leave Verify running in the background and reverify while parked at the destination. End the carpool in the app.', 'pass-faq'],
+  ['out-pass', 'Your three-person carpool uses a valid E-ZPass account from another state. Can that account claim the I-85 Peach Pass Verify carpool benefit?',
+    ['Yes, whenever all three adults ride','Only on weekends','No, compatible payment and benefit eligibility differ'],2,
+    'An accepted interoperable pass can pay a toll. The carpool waiver requires an eligible Peach Pass Toll Personal or Toll Corporate account. Pay n Go is also ineligible.', 'peach85'],
+  ['moto-benefit', 'Your motorcycle plate is correct and a Peach Pass is mounted. Certification is still pending. Are I-85 motorcycle tolls waived yet?',
+    ['Yes, the plate is enough','No, wait for certification before counting on the benefit','Yes, if you travel only at night'],1,
+    'Tolls apply until certification is complete. Use the proper plate, transponder and eligible active Peach Pass account.', 'pass-cert'],
+  ['south-moto', 'Your motorcycle has the I-85 toll exemption. What should you expect on I-75 South Metro Express?',
+    ['The ordinary toll still applies','A free trip after app verification','A free trip on weekdays'],0,
+    'The motorcycle exemption applies on the I-85 high-occupancy toll lanes. It does not carry over to I-75.', 'pass-faq'],
+  ['pass-trailer', 'Your SUV has a valid Peach Pass and tows an empty boat trailer. Can you use I-85 Express?',
+    ['Yes, under the posted car speed','Yes, when the trailer is empty','No, vehicles towing trailers are excluded'],2,
+    'Use the general lanes. The I-85 operator also excludes tractor-trailers and generally excludes vehicles over two axles or six wheels, with a bus exception.', 'peach85'],
+  ['pass-extension', 'Two toll entries labeled 85A and 85B appear after a single continuous paid ride through Gwinnett. What could explain that?',
+    ['The I-85 corridor and Extension are priced separately','The second entry must be a penalty','A passenger creates a second toll'],0,
+    'The original express corridor and Extension meet at Old Peachtree Road. A yellow NEW TOLL RATES panel identifies the next facility.', 'peach85'],
+  ['nwc-direction', 'The Northwest Corridor usually runs toward your destination at this hour. An incident disrupts the schedule. What governs your choice?',
+    ['The direction you used last week','The first vehicle to reach the ramp','The live signs, barriers and traffic directions'],2,
+    'Reversible schedules can change for an incident, event or maintenance. Stay out of a closed or closing entrance.', 'peach-nwc'],
+  ['special-plate', 'A driver with an AFV plate and one passenger uses I-85 Express. Does that plate waive the toll?',
+    ['Yes, because HOV 2+ is met','No, the standard toll applies to this pair','Only during rush hour'],1,
+    'The expired AFV exception covered HOV and HOT lanes. The current I-85 carpool benefit requires at least three occupants and verification.'],
+  ['pass-messages', 'A toll gantry displays prices while another board compares travel times. Which is the speed limit?',
+    ['The regulatory speed limit posted for your lane','The faster travel-time estimate','The average speed of the paid lane'],0,
+    'Posted speed controls still apply. An estimated trip time or traffic speed does not authorize a faster trip.', 's5'],
+  ['entrance-toll', 'A toll price display on your present facility changes after you have entered. Does the new entrance price change the rate set at your entry?',
+    ['Yes, if traffic worsens','Yes, for the remainder of the ride','No, the rate is set when you enter that facility'],2,
+    'An exit farther along may cost more than an early exit. Entering another facility may add another charge.', 'pass-faq']
+])
+
+topic('transition', 'Switching to right-side traffic', 'guide', [
+  'If you learned to drive on the left, rehearse each turn before moving. Right is the short turn. Left crosses oncoming traffic. Aim for the right half of the new road.',
+  'Read speeds in miles per hour. At 25 mph you travel about 40 km/h. At 55 mph you travel about 89 km/h. For a quick estimate, multiply mph by 1.6.',
+  'Picture 3 feet as just under a meter and 100 feet as about 30 meters. For a 300-foot turn lane, picture about 91 meters. Keep the US numbers in mind for the test.',
+  'From a typical US driver’s seat on the left, the right side of the car is farther away. Practice judging both edges in an empty lot with your supervisor. On a two-way cross street, the near lane usually comes from your left.',
+  'If you hold an Indian license, bring it and check Drivers from other nations. DDS does not list India for a test waiver. Plan for vision, knowledge and road tests. DDS gives new residents 30 days after establishing residency.'
+], [
+  ['first-turn', 'You are used to driving on the left. At a normal Georgia crossroads, which turn crosses the oncoming lanes?',
+    ['A left turn', 'A right turn', 'Both turns'], 0,
+    'A left turn is the longer path here. Wait for a safe gap in oncoming traffic and check both crosswalks.', 's5'],
+  ['overseas', 'You have become a Georgia resident and hold a regular Indian driver’s license. Which plan matches DDS guidance for obtaining a Georgia license?',
+    ['Exchange it without testing', 'Take only the vision screening', 'Bring it and prepare for vision, knowledge and road tests'], 2,
+    'Georgia’s listed reciprocal agreements do not include India. Check the foreign license page for documents, status and Social Security requirements.', 'foreign'],
+  ['car-width', 'The right mirror of your US car seems close to parked cars. How can you learn the unfamiliar sight line safely?',
+    ['Steer with the yellow line beneath your seat', 'Keep looking at the right mirror as you drive', 'Practice with painted lines in an empty lot and check the gaps while parked'], 2,
+    'With your supervisor, line up beside a marking, park securely, then get out and compare the actual gap with what you saw from the seat. Repeat on each side.', 'guide'],
+  ['mph', 'The speed limit is 35 mph. Roughly what speed would that show on the km/h scale?',
+    ['22 km/h', '56 km/h', '70 km/h'], 1,
+    'One mile is about 1.61 km, so 35 mph is about 56 km/h. In Georgia, use the mph scale against posted speed limits.', 's5']
 ])

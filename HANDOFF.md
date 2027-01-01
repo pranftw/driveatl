@@ -1,48 +1,40 @@
-# DriveATL handoff
+# DriveATL
 
-**Paused at the user's request on December 31, 2026.** The next session should resume only when the user asks. There is no recurring automation. The original target for the first milestone was 7:15 p.m. EST on December 31. See [GOAL.md](GOAL.md) for the continuing objective.
+[Play the owner-private build](https://driveatl-permit-6817.observantforum5.chatgpt.site) · [Editable source](https://github.com/pranftw/dmv/tree/work) · [Learning goal](GOAL.md)
 
-## Start here
+The main view opens into a playable street. The lesson number opens the route list. On phones, Menu also contains the route list, camera, reset, display and driving settings. Use the arrow keys or WASD, Q and E for turn signals, V to look behind, Z and X for shoulder checks, B for reverse and F for freeway cruise. Tap Look back to latch the rear view in parking drills. P pauses. The full-screen control appears on supported browsers.
 
-- The source of truth is [pranftw/dmv](https://github.com/pranftw/dmv/tree/work) on the default branch `work`. Verify the actual branch, status and latest commit before editing. Preserve any intervening work.
-- [Play the existing owner-private site](https://driveatl-permit-6817.observantforum5.chatgpt.site). The last successful publication includes 13 guided city lessons, one freeway lesson, free city driving, driving tips, three camera views, sound and browser-local driving results. The study tabs in that release show official resource links.
-- The current GitHub checkpoint includes additional work in progress. The last deployed site and the original cloud file `/workspace/DriveATL.html` predate this checkpoint. The site and file were intentionally left unchanged during the pause. A new cloud session may lack the old workspace, its downloaded files and its browser installations.
-- The existing private ChatGPT Site is project `appgprj_6b36e3c8f88c8191b703def82a1eadaf`. Its last successful release used the separate Sites source commit `56f24cd90718dad612b16d936836f94d95508a91`. Preserve the same origin and owner-only visibility. The Sites repository holds the standalone static artifact under `dist/index.html`. The GitHub repository holds the editable source. Use the Sites workflow for subsequent updates. Never put credentials or the user's uploaded HTML into Git.
-- The user's Mac could not reach a previous desktop loopback preview. Use the private site for feedback and also provide the standalone HTML. Local downloads, development URLs and the private site have separate browser storage.
+Switching from left-side traffic is off by default. Enable it from the route list, driving settings or handbook. It adds a chapter, practice questions, a linked trip, lane and turning cues and metric equivalents. Georgia drives always use the right side of the road.
 
-## Reproduce this checkpoint
+## Development
 
-Use Node 22.12+ or 24. This session used Node 24.22.3. From the repository root, run the following commands.
+Use Node 22 or newer and run the following from this directory.
 
 ```sh
 npm ci
 npm test
 npm run build
-npm run dev -- --host 0.0.0.0 --port 3000 --strictPort
+npm run dev
 ```
 
-If the cloud home directory is read-only, set `npm_config_cache` to a writable workspace path. The production build uses Vite and vite-plugin-singlefile to package code, Three.js, typefaces and SVGs into one HTML file. The app does not require a game server. The DDS links need internet access. The dev server has HMR disabled so refresh after changes.
+The build produces one self-contained file at `dist/index.html`. With Vite running in another shell, run the interactive tests below. For a release, serve the built folder locally and substitute its URL for the development URL. A browser with WebGL 2 is required for driving. The study screens can run without it.
 
-At the pause, `npm test` passed **76 of 76** Node tests across `test/drive.test.js` and `test/roundabout.test.js`. The production build succeeded. The data check found 471 unique exercise IDs, and all 50 public sample references resolved. The earlier playable build and individual scene components were exercised in Chromium and Linux Playwright WebKit. All 180 diagrams decoded in both engines. This is not a native M1 Safari test. The later study interface, advanced driving lessons and their combined runtime have not been playtested end to end.
+```sh
+npx playwright install chromium webkit
+TOUCH=1 node scripts/drive-browser.mjs http://localhost:3000/ chromium
+node scripts/drive-browser.mjs http://localhost:3000/ webkit
+```
 
-## Resume in this order
+The checks use normal controls with an accelerated simulation clock. Browser replays default to performance graphics. Set `HIGH_QUALITY=1` to run them with full graphics. In development, add `?test=1` to expose `window.driveTest.start(id, assist, variant)`, `press(name)`, `release(name)`, `read()` and `advance(milliseconds, paint)`. Only that mode replaces real-time play with a controllable clock. The test runner accepts `TOUCH=only` for just the Chromium touch checks. Safari on real Apple hardware still needs a device pass.
 
-1. **Connect the study tools.** The pause happened during integration. `src/main.js` still contains the original route wiring and temporary DDS-links-only `infoPage`. Import `createStudy` from `src/study.js` and instantiate it once with the study root, saved object, save callback and return-to-drive callback. Call its `home()` and `handbook()` for the tabs. Its stylesheet is already imported there. Test practice, exam, missed answers, exam resumption, search, official links, keyboard focus and review. Remove the redundant data-attribute copy of notices once the About view is wired. Preserve all license notices.
-2. **Connect all routes.** `src/lessons.js` exports `course` with 23 route definitions and a separate `free` route. `src/engine.js` provides `routeById`, `start`, `press`, `tick` and `restore`. Switch the app loop and menus to use these instead of the old 14-route dispatch. Avoid double-applying Q/E. Replace hard-coded lesson totals and indexes in `src/hud.js`. Add route-specific map paths, current status and controls for Move Over, roundabout, headlights and flashing lights. `src/view.js` already has the new rendering hooks. The seven advanced lessons include turning on green with a pedestrian, flashing red and yellow, a dark signal, night, fog, and a lead car braking. Test lawful alternatives and wrong decisions. In particular, correct the green-turn wording to cover the pedestrian's entire relevant half of the roadway and Georgia's one-lane approach rule. Check that the early lead-car stop doesn't deadlock. Fix flashing-light timing while stationary and avoid misleading stop prompts for flashing yellow.
-3. **Finish browser persistence.** Keep localStorage key `driveATL.1` and migrate older saves without losing wins. Preserve assistance settings, unassisted wins, answered/incorrect item IDs, exam history, pending exam, drive history and errors. Save active drives to sessionStorage on checkpoints and pagehide. Restore safely into a paused state, replacing stale lesson definitions with current ones. Ensure a result counts once. Test reloads and restricted-storage behavior.
-4. **Make testing repeatable.** The deterministic engine and Node tests already exist. Add an explicit opt-in browser test mode with route selection, read-only serializable state, press/release controls and fixed-time advancement that uses the same tick and grading logic. Test full fresh exams, 15/20 boundaries on both halves, weak-topic review, save/restore, assisted and manual steering, missed checks, near ties and false legal penalties. Drive the routes through the browser as well. Add tests for all advanced routes. Check sustained performance, legibility, and input responsiveness on actual Safari hardware when available.
-5. **Continue the source and scenario audits.** Finish a machine-checked rule-by-rule ledger. Match every applicable rule, exception and legal threshold with a source section, relevant lesson or item, and test. Show open gaps to the learner. Add fresh scenarios based on authoritative research and observed learner problems. Keep Georgia rules distinct from nationwide practice, other states' rules and game scoring heuristics. Test and push to GitHub at appropriate milestones. Update the existing private site and deliver a matching standalone file after integration passes.
+## Scope
 
-## Controls and teaching model
+- 26 road lessons, four parking and maneuver drills, a mapped Peachtree Street drive, and a separate free drive. A five-stage mock drive hides coaching. Clean graded drives earn peaches, and unassisted results are tracked separately.
+- Atlanta drives → Freeways opens merging and exiting, carpool and solo HOV drives, Move Over and a link to the sign and decision collection. The permit page has a direct link to the collection. HOV openings and traffic are constructed exercises.
+- The knowledge test uses separate 20-item Rules and Signs sections. The DDS threshold is 15 correct in **each**. Daily challenges share five Atlanta questions by local date. The first score is saved and the user can copy a result or download an image. No post is made automatically.
+- `driveATL.1` stores progress, settings, exam state and daily attempts in local storage. `driveATL.active` stores active driving state in session storage. Use the same tab and origin for a driving resume. Storage and availability on file URLs depend on browser settings. There is no sync service.
+- [Coverage](COVERAGE.md), [sign inventory](SIGN-COVERAGE.md) and [research notes](RESEARCH.md) describe the evidence and gaps. This independent study tool cannot certify a driver or provide supervised hours.
 
-Arrow keys or WASD accelerate, brake and steer. Q/E toggle indicators. Z/X check the left and right blind spots and V looks behind. F controls freeway cruise. C switches camera, B backs up, H sounds the horn, P or Escape pauses and R retries. L cycles lamps in the unfinished weather integration. Steering assistance lets the player tap a turn direction near the junction. The map is a fictional Atlanta-inspired grid. No simulated driving can count toward supervised practice.
+## Release
 
-A right on steady circular red is optional after a full stop and yielding, unless prohibited. The freeway lesson uses a three-second following target and specific keyboard scan actions for practice. Keep these training targets separate from the text of Georgia law. The user aims for at least 19/20 in each section on three fresh exams and clean unassisted drives. Do not imply a pass guarantee.
-
-## Curriculum and research
-
-- [Georgia DDS manual](https://dds.georgia.gov/drivers-manual), [exam requirements](https://dds.georgia.gov/testing-and-training/test-and-exams-information), [practice page](https://dds.georgia.gov/testing-and-training/practice-test), [50-item public sample](https://online.dds.ga.gov/ddsgeorgiagov/practicetest/index.aspx), [permit requirements](https://dds.georgia.gov/georgia-licenses-ids-and-permits/new-license-id-or-permit/how-do-i-learners-permit), [drivers from other nations](https://dds.georgia.gov/georgia-licenses-ids-and-permits/new-license-id-or-permit/new-georgia-residents-and-out-state-1).
-- The actual knowledge exam requires 15/20 separately for Road Rules and Road Signs. The public sample has 45 rules and five signs. Two reads in this session returned the same sample. No answers were submitted. The private exam bank is unavailable. Verify current legal details before expanding. The online manual has an older cover and some exam-language guidance differs from the dedicated testing page. Use the current exam page for test procedures.
-- [COVERAGE.md](COVERAGE.md) maps public sample topics. [SIGN-COVERAGE.md](SIGN-COVERAGE.md) lists the visual inventory with a runnable audit. The full rule audit was interrupted. At pause `src/bank.js` had 225 questions in 17 topics, `src/signs.js` had 180 visual exercises and `src/scenarios.js` had 22 three-step journeys. `src/quiz.js` provides the sample-topic mapping, randomized choices, full exam selection and scoring. No claim of exhaustive legal coverage is warranted.
-- The user supplied a saved copy of [this Reddit discussion](https://www.reddit.com/r/driving/comments/1yqu4pm/im_building_a_driving_game_to_help_people_learn/). Its comments were read as learner feedback. Priorities include double turns, stop order, protected versus unprotected turns, pedestrian conflicts on green, abrupt braking, freeway merging, lane discipline, blind spots, night visibility, weather, cyclists, school buses, roundabouts, disabled signals, parallel parking and truck blind spots. The next session should research other first-hand accounts with the new internet access. Use official Georgia sources for legal conclusions.
-- The lightweight driving controls and camera adapt [pmndrs/racing-game](https://github.com/pmndrs/racing-game). Procedural sound adapts [Ocean Drive](https://github.com/StarKnightt/ocean-drive). See the licenses in this repository. LibreCorsa was reviewed as a high-frequency circuit simulator. Drive13K was excluded due to its license. Leave unrelated research downloads out of the source tree.
+Keep GitHub source and the owner-only Sites artifact separate. The Sites source has a hosting configuration and the built HTML. Preserve the origin and sharing scope. Rebuild, replay, check the diff, commit and push the work branch without forcing. Update the standalone download and private artifact from the same build. Do not commit research downloads, credentials or personal browser state. There is no recurring automation.

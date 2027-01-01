@@ -1,12 +1,12 @@
 import * as THREE from 'three'
 
 const { PI, sin, cos } = Math
-const white = 0xfff6dc
+const white = 0xebe9e2
 const iron = 0x364655
 const pavement = 0xd4c6ad
 const brick = 0xb66248
 
-function seeded(seed) {
+export function seeded(seed) {
   return () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     return seed / 4294967296
@@ -26,7 +26,221 @@ function tint(geometry, colorAt) {
   return geometry
 }
 
-function makePalette() {
+// Normalized trunk, leader and boughs. The rings share vertices to soften the
+// bark across their faces and taper into each fork. Units are tree heights.
+function boughs(simple=false){
+  const positions=[],uv=[],colors=[],indices=[]
+  // The bark coordinates lie above the unit UV square, distinct from walls.
+  function limb(segments,n=5){
+    if(simple)n=4
+    else if(n===8){
+      // Ease the silhouette between bends in the trunk at street level.
+      const points=[segments[0]]
+      for(let i=1;i<segments.length-1;i++){
+        for(const adjacent of [segments[i-1],segments[i+1]])
+          points.push(segments[i].map((v,k)=>v*.78+adjacent[k]*.22))
+      }
+      points.push(segments.at(-1))
+      segments=points
+    }
+    let length=0
+    const pts=segments.map(([x,y,z])=>new THREE.Vector3(x,y,z))
+    const radial=new THREE.Vector3(1,0,0)
+    for(let j=0;j<pts.length;j++){
+      const p=pts[j],radius=segments[j][3],base=positions.length/3
+      const heading=(pts[j+1]||p).clone().sub(pts[j-1]||p).normalize()
+      const binormal=heading.clone().cross(radial).normalize()
+      radial.crossVectors(binormal,heading).normalize()
+      if(j)length+=p.distanceTo(pts[j-1])
+      for(let i=0;i<=n;i++){
+        const a=i*2*PI/n
+        const r=radius*(1+.075*cos(3*a+.39))
+        const v=p.clone().addScaledVector(radial,r*cos(a)).addScaledVector(binormal,r*sin(a))
+        positions.push(...v.toArray())
+        uv.push(i/n,2+length*3.9)
+        const shade=(j?.94:.7)+.09*sin(3*a)
+        colors.push(shade,shade,shade)
+        if(i&&j){
+          const end=base+i,prev=end-n-1
+          indices.push(prev-1,prev,end,prev-1,end,end-1)
+        }
+      }
+    }
+  }
+  limb([[0,.006,0,.034],[0,.032,0,.021],[-.006,.15,.005,.0186],[.007,.274,.002,.016],
+    [.002,.352,0,.016],[-.018,.435,.014,.013],[-.012,.521,.029,.01],
+    [.013,.609,.019,.009],[.006,.735,0,.0024]],8)
+  const random=seeded(5182)
+  for(let i=0;i<5;i++){
+    const a=i*2.4+.21
+    const start=.296+i*.032
+    const root=[i===0?.006:i>2?-.016:0,start,i>2?.012:0,.0125]
+    const dy=.16+random()*.054
+    const point=(d,h,r,turn=0)=>[d*cos(a+turn),start+h,d*sin(a+turn),r]
+    const bend=point(.084,dy*.57,.008,-.046)
+    const tip=point(.14,dy,.0057,.085)
+    limb([root,point(.04,dy*.21,.0107,.031),bend,tip,point(.183,dy+.075,.002,.137)])
+    if(simple)continue
+    limb([bend,point(.126,dy*.776,.005,-.274),point(.174,dy+.066,.0015,-.465)],4)
+    limb([tip,point(.165,dy+.04,.0034,.31),point(.183,dy+.103,.0014,.405)],4)
+    limb([[0,.054,0,.0107],[.022*cos(a),.022,.022*sin(a),.009],
+      [.049*cos(a),.009,.049*sin(a),.002]],4)
+  }
+  const g=new THREE.BufferGeometry()
+  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3))
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3))
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
+  g.setIndex(indices)
+  g.computeVertexNormals()
+  return g
+}
+
+// Sparse compound leaves surround a denser interior. The same cards are used on
+// touch and desktop screens. Camera motion reveals different layers of twigs.
+function branchCards(n=39){
+  const random=seeded(38543)
+  const positions=[],uv=[],normals=[],colors=[],index=[]
+  for(let i=0;i<n;i++){
+    const y=1-(i+.5)*2/n,r=Math.sqrt(1-y*y),angle=i*2.39996
+    const normal=new THREE.Vector3(cos(angle)*r,y,sin(angle)*r)
+    const right=new THREE.Vector3(-sin(angle),0,cos(angle))
+    const up=right.clone().cross(normal)
+    const origin=normal.clone().multiplyScalar(.64+random()*.256)
+    const radius=(n<20?.49:.34)+random()*.325
+    const start=positions.length/3
+    const spread=.85+random()*.47,tilt=random()-.5
+    const value=.75+random()*.4
+    for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+      const p=origin.clone().addScaledVector(right,(a+b*tilt)*radius*spread).addScaledVector(up,b*radius)
+      p.addScaledVector(normal,b*.085)
+      positions.push(...p.toArray())
+      normals.push(...p.clone().normalize().toArray())
+      uv.push((a+1)*.5,(b+1)*.5)
+      const light=value+.53*p.y+.08*b
+      colors.push(light,light,light*.88)
+    }
+    index.push(start,start+2,start+1,start,start+3,start+2)
+  }
+  const geo=new THREE.BufferGeometry()
+  for(const [key,values,count] of [['position',positions,3],['normal',normals,3],['color',colors,3],['uv',uv,2]])
+    geo.setAttribute(key,new THREE.Float32BufferAttribute(values,count))
+  geo.setIndex(index)
+  return geo
+}
+function branchMaterial(){
+  const tile=document.createElement('canvas')
+  tile.width=tile.height=256
+  const ctx=tile.getContext('2d'),random=seeded(78232)
+  function leaf(x,y,a,r,tone){
+    const dx=r*cos(a),dy=r*sin(a)
+    ctx.fillStyle='rgb('+tone+','+tone+','+Math.round(tone*.94)+')'
+    ctx.beginPath()
+    ctx.moveTo(x-dx,y-dy)
+    ctx.quadraticCurveTo(x-dy,y+dx,x+dx,y+dy)
+    ctx.quadraticCurveTo(x+dy,y-dx,x-dx,y-dy)
+    ctx.fill()
+  }
+  for(let i=0;i<43;i++){
+    const a=i*2.397+random()*.63,length=43+random()*66
+    const cx=128+cos(a)*length,cy=128+sin(a)*length
+    ctx.strokeStyle='#737c75'
+    ctx.lineWidth=1.45
+    ctx.beginPath()
+    ctx.moveTo(128,128)
+    ctx.lineTo(cx,cy)
+    ctx.stroke()
+    const value=121+random()*82
+    for(let j=0;j<28;j++){
+      const t=.32+random()*.76
+      const theta=random()*PI*2,dist=27*random()
+      const x=128+(cx-128)*t+cos(theta)*dist,y=128+(cy-128)*t+sin(theta)*dist
+      const radius=3.26+random()*8.4
+      const shade=Math.round(value+t*27+random()*43)
+      if(Math.hypot(x-128,y-128)<118)leaf(x,y,theta+sin(a)*.4,radius,shade)
+    }
+  }
+  const map=new THREE.CanvasTexture(tile)
+  return new THREE.MeshLambertMaterial({vertexColors:true,map,side:THREE.FrontSide,alphaTest:.375})
+}
+function distantCrown(){
+  const g=new THREE.DodecahedronGeometry(1)
+  const {position,normal}=g.attributes
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+    const r=1+.14*sin(6*x+4*z)+.09*cos(5*y+4*z)
+    position.setXYZ(i,x*r,y*r+.1*x,z*r)
+    normal.setXYZ(i,x,y,z)
+  }
+  return g
+}
+
+// Pack shingles, siding, brick and bark into one tileable texture. The surface
+// type is selected per instance, so the windows and brickwork can still share
+// a draw call. Mipmaps remove fine parallel lines as the player moves away.
+function streetMaterial(){
+  const material=new THREE.MeshLambertMaterial({vertexColors:true})
+  const noise=seeded(12277),pixels=new Uint8Array(256*256*4)
+  const tone=()=>noise()*2-1
+  const grains=Array.from({length:256},tone)
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+    const i=(y*256+x)*4,course=y>>4,stagger=x+(course%2)*16
+    const dust=tone()*7
+    const seam=y%16<1||stagger%32<1
+    const brickTone=grains[course*8+((stagger>>5)%8)]
+    pixels[i]=184+dust+grains[(y>>5)*16+((x>>4)%16)]*14-(seam?48:0)
+    pixels[i+1]=193+dust-(y%16<2?58:(y%16)*.98)+grains[course]*7
+    pixels[i+2]=seam?225:173+brickTone*34+dust
+    const stripe=(x+Math.round(1.66*sin(y*.049)+sin(y*.098+sin(x*.11))))&255
+    pixels[i+3]=178+grains[stripe]*33+grains[(stripe>>2)+36]*28+dust*1.6
+  }
+  const map=new THREE.DataTexture(pixels,256,256)
+  map.wrapS=map.wrapT=THREE.RepeatWrapping
+  map.generateMipmaps=true
+  map.magFilter=THREE.LinearFilter
+  map.minFilter=THREE.LinearMipmapLinearFilter
+  map.needsUpdate=true
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.surfaces={value:map}
+    const vars='varying vec2 atlasUV; varying vec4 atlasLayer; varying vec3 shade;\n'
+    shader.vertexShader=vars+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      vec3 size=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+      vec3 local=position*size;
+      float horiz=abs(normal.x)>.5?local.z:local.x;
+      atlasUV=vec2(horiz,local.y);
+      atlasLayer=vec4(0.);
+      shade=vec3(1.);
+      if (uv.y>1.5) {
+        atlasUV=uv;
+        atlasLayer=vec4(0.,0.,0.,1.);
+        shade.x=1.14-.37*position.y;
+      } else if (size.x>4. && size.z>4. && size.y>2.8) {
+        atlasLayer=instanceColor.r>instanceColor.g*2. ? vec4(0.,0.,1.,0.) : vec4(0.,1.,0.,0.);
+        atlasUV*=.386;
+        shade.y=.33;
+        shade.z=local.y+size.y*.5;
+      } else if (size.x>2. && size.z>3. && size.y<.31 && abs(normal.y)>.4) {
+        atlasUV=local.xz*.353;
+        atlasLayer=vec4(1.,0.,0.,0.);
+      } else if (size.x<.6 && size.z<.6 && size.y>1.1 && instanceColor.r>instanceColor.g*1.15 && instanceColor.g>.04) {
+        atlasUV=vec2(uv.x,local.y*.32);
+        atlasLayer=vec4(0.,0.,0.,1.);
+        shade.x=.96+.15*position.y;
+      } else if (size.y>1.25 && size.y<3.5 && max(size.x,size.z)>1. && min(size.x,size.z)<.29 && instanceColor.b>instanceColor.r*1.38) {
+        shade.x=.91+.53*position.y+.11*(position.z-position.x);
+        shade.y=.51;
+        shade.z=local.y+size.y*.5;
+      }
+    `)
+    shader.fragmentShader='uniform sampler2D surfaces;\n'+vars+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float textureTone=1.+dot(texture2D(surfaces,atlasUV)*1.42-1.,atlasLayer);
+      float light=shade.x*mix(shade.y,1.,smoothstep(-.22,.91,shade.z));
+      diffuseColor.rgb*=textureTone*light;
+    `)
+  }
+  return material
+}
+
+export function makePalette(withLeaves=false) {
   const canopy = y => new THREE.Color(0x9bb4ae).lerp(new THREE.Color(0xffffe5), (y + 1) / 2)
   const tower = (y, x, ny, z) => new THREE.Color(0xc2d1e5)
     .lerp(new THREE.Color(0xffffff), 0.45 - 0.45*x + 0.1*ny)
@@ -38,6 +252,9 @@ function makePalette() {
   ], 3))
   triangle.computeVertexNormals()
   return {
+    streets:withLeaves&&streetMaterial(),leaves:withLeaves&&branchCards(),leafMaterial:withLeaves&&branchMaterial(),
+    bark:withLeaves&&boughs(),distant:withLeaves&&tint(distantCrown(),canopy),
+    barkSimple:withLeaves&&boughs(true),leavesSimple:withLeaves&&branchCards(15),
     cube: tint(new THREE.BoxGeometry(), () => new THREE.Color(0xffffff)),
     post: tint(new THREE.CylinderGeometry(.44,.50,1,8), () => new THREE.Color(0xffffff)),
     ball: tint(new THREE.IcosahedronGeometry(1,0), canopy),
@@ -53,7 +270,7 @@ function makePalette() {
 
 // All dimensions in meters. Instance batches are divided by neighborhood and
 // visibility distance, so distant houses never pay to draw the window trim.
-function batch(geometries, material) {
+export function batch(geometries, material) {
   const parts = new Map()
   const frame = new THREE.Matrix4()
   const part = new THREE.Object3D()
@@ -74,14 +291,23 @@ function batch(geometries, material) {
   }
   function finish(parent, shadows=false, distant=false) {
     const group = new THREE.Group()
-    for (const [type, all] of parts) {
+    let source=parts
+    if(distant&&parts.has('bark')){
+      source=new Map(parts)
+      const posts=[...(parts.get('post')||[])],wood=parts.get('bark')
+      const simple=new THREE.Matrix4().makeScale(.035,.632,.035).setPosition(0,.316,0)
+      for(let i=0;i<wood.length;i+=2)posts.push(wood[i].clone().multiply(simple),wood[i+1])
+      source.set('post',posts)
+      source.delete('bark')
+    }
+    for (const [type, all] of source) {
       let data=all
       let shape=type
       if (distant) {
         // Shrubs, branches and small street furniture fade into the canopy at a
         // distance. Keep the skyline of every block intact with cheaper trees.
         if (type==='ball') continue
-        if (type==='crown') shape='ball'
+        if (type==='crown') shape='distant'
         data=[]
         const scale=new THREE.Vector3()
         for (let i=0;i<all.length;i+=2) {
@@ -93,7 +319,9 @@ function batch(geometries, material) {
         }
         if(!data.length)continue
       }
-      const mesh = new THREE.InstancedMesh(geometries[shape], material, data.length/2)
+      const nearSurface=!distant&&geometries.streets&&(type==='cube'||type==='post'||type==='bark')
+      const surface=type==='leaves'?geometries.leafMaterial:nearSurface?geometries.streets:material
+      const mesh = new THREE.InstancedMesh(geometries[shape], surface, data.length/2)
       mesh.name = type
       mesh.castShadow = shadows
       mesh.receiveShadow = !material.isMeshBasicMaterial
@@ -120,9 +348,9 @@ export function createHorizon(scene, geometries=makePalette()) {
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      haze: {value: new THREE.Color(0xfff1d9)},
-      low: {value: new THREE.Color(0x9fddfb)},
-      high: {value: new THREE.Color(0x419bef)}
+      haze: {value: new THREE.Color(0xfff3e4)},
+      low: {value: new THREE.Color(0xbad6e0)},
+      high: {value: new THREE.Color(0x608bad)}
     },
     vertexShader: `varying vec3 dir;
       void main(){
@@ -131,12 +359,27 @@ export function createHorizon(scene, geometries=makePalette()) {
         gl_Position.z = gl_Position.w;
       }`,
     fragmentShader: `varying vec3 dir;
+      float hash(vec2 p){
+        vec3 a=fract(vec3(p.xyx)*.11437);
+        a+=dot(a,a.yzx+18.94);
+        return fract((a.x+a.y)*a.z);
+      }
+      float noise(vec2 p){
+        vec2 f=fract(p), i=floor(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+          mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+      }
       uniform vec3 haze, low, high;
       void main(){
         vec3 v = normalize(dir);
         vec3 color = mix(haze, low, smoothstep(-.06,.18,v.y));
-        color = mix(color, high, smoothstep(.04,.56,v.y));
+        color = mix(color, high, smoothstep(.02,.52,v.y));
         color += vec3(.4,.29,.16) * pow(max(dot(v,normalize(vec3(-.7, .66, .41))),0.),6.);
+        vec2 p=vec2(v.x*2.6,v.z*3.5)/max(.012,v.y+.03)+8.3;
+        float mist=.53*noise(p)+.26*noise(p*2.08)+.14*noise(p*4.24)+.07*noise(p*8.5);
+        float cloud=smoothstep(.44,.79,mist)*smoothstep(.02,.24,v.y);
+        color=mix(color,vec3(.96,.93,.88),cloud*.82);
         gl_FragColor = vec4(color,1.);
         #include <colorspace_fragment>
       }`
@@ -145,16 +388,8 @@ export function createHorizon(scene, geometries=makePalette()) {
   dome.renderOrder = 10
   sky.add(dome)
   const b = batch(geometries,new THREE.MeshBasicMaterial({vertexColors:true, fog:false}))
-  for(let i=0; i<25; i++){
-    const a = i*2*PI/25+.05
-    b.origin(0,0,a)
-    const h = (i===0?127:84)+random()*(i===0?10:174)
-    const size = 13+random()*20
-    for(let j=-2;j<=2;j++){
-      const s = size*(.45+random()*.44-Math.abs(j)*.12)
-      b.put('cloud',0xffffff, j*size*.86, h+s*.55,-510+random()*10, s*2.2,s*1.2,s, 0, random()*.6)
-    }
-  }
+  // Preserve the skyline seed independently of the sky material.
+  for(let i=0;i<425;i++)random()
 
   // A compressed view of downtown, including a copper-colored stepped tower
   // and lattice crown, the round Peachtree Plaza, and a white pyramidal roof.
@@ -173,23 +408,38 @@ export function createHorizon(scene, geometries=makePalette()) {
     }
   }
   b.origin(0,0,0)
-  const copper = 0xc09379
+  const copper = 0xc59c80
   const copperRim = 0xf1c29a
-  const main = -18
+  const main = -16
   for(let i=0; i<4; i++){
-    const w=19-i*3.5, h=[73,8,6,5][i], y=[0,73,81,87][i]
+    const w=20.5-i*2.9, h=[73,8,6,5][i], y=[0,73,81,87][i]
     tower(copper,main,y+h/2,-360,w,h,w)
     tower(copperRim,main,y+h-.6,-360,w,1.2,w)
     for(let j=1; j<w/2; j+=2){
-      for(const s of [-1,1]) tower(0x806c71,main+s*j,y+(h-1.5)/2,-360+w/2,.9,h-1.5,.5)
+      for(const s of [-1,1]) tower(0x766776,main+s*j,y+(h-1.5)/2,-360+w/2,.9,h-1.5,.5)
     }
   }
-  b.put('spire',0xe8c49c,main,99,-360,9,15,9)
-  tower(0xedbc90,main,110,-360,1.2,11,1.2)
-  b.put('round',0x6695b2,8,35,-396,18,70,18)
-  for(let y=10;y<=67;y+=3) b.put('round',0x9bbbd2,8,y,-396,18.7,.6,18.7)
-  b.put('round',0xbbd1d9,8,70,-396,19,3,19)
-  b.put('round',0x83abc3,8,72,-396,12,2,12)
+  // Bank of America Plaza’s open steel pyramid and gold finial. The skyline
+  // is always centered on the eye, so two planes of trusses suffice.
+  for(const z of [-363,-356]){
+    for(const s of [-1,1]){
+      tower(0xeab46f,main+s*3.19,99.35,z,1.16,16.84,1,s*.368)
+      for(let i=0;i<3;i++){
+        const span=5.24-1.75*i
+        tower(0xdf9d5a,main+s*span/2,94+4.2*i,z,.67,Math.hypot(span,4.2),1,s*(i%2?-1:1)*Math.atan2(span,4.2))
+      }
+    }
+    for(let i=0;i<4;i++)tower(0xefbd87,main,92.05+i*4.2,z,12.6-3.34*i,.65,1)
+  }
+  tower(0xf7b950,main,105,-360,1.39,19,1.39)
+  tower(0xffdf9a,main,114,-360,.87,5.1,.87)
+  // Peachtree Plaza’s cylindrical curtain wall, roof restaurant and elevator.
+  b.put('round',0x457a99,8,36,-396,18,72,18)
+  for(let y=10;y<=70;y+=3)b.put('round',0x9ec0d7,8,y,-396,18.55,.84,18.55)
+  b.put('round',0x729ab7,1.15,36,-390,3.58,72,3.58)
+  tower(0xbad8e5,1.15,36,-388.15,1.53,72,.61)
+  for(const [y,r,h,c] of [[72,19,1.47,0xbad3e1],[74,18.51,2.66,0x567e9b],[75.87,19.3,1.18,0xc5dae9],[77.23,13,1.88,0x83abc3]])
+    b.put('round',c,8,y,-396,r,h,r)
   tower(0x7095b3,34,38,-378,19,76,17)
   for(const s of [-1,1]) tower(0xafcad9,34+s*9.5,39,-378,2,78,18)
   for(let y=20;y<=76;y+=5) tower(0xabc4d8,34,y,-369,19,.65,.5)
@@ -201,40 +451,65 @@ export function createHorizon(scene, geometries=makePalette()) {
     tower(0xbdc1c3,x,h+1,z,14,3,14)
     for(let y=15;y<h;y+=4) tower(0x99bbd1,x,y,z+8.6,20,1,.5)
   }
+  // Tall crown at the eastern edge of the avenue.
+  tower(0x587997,21,43,-383,13,86,14)
+  tower(0x8cafcc,21,87,-383,10,6,12)
+  for(let n=0;n<5;n++)tower(0xa9c5dd,15.3+n*2.82,44,-375.7,.59,82,1)
+  for(let y=6;y<86;y+=6)tower(0x86a8c8,21,y,-375.8,13,1.05,.52)
+  // Stepped skyline behind the cylindrical Peachtree Plaza.
+  for(const [x,h,z] of [[-35,68,-408],[23,54,-405],[-2,48,-414]]){
+    tower(0x83afcc,x,h/2,z,13,h,13)
+    for(let y=8;y<h;y+=4)tower(0x9ac4d8,x,y,z+6.7,13.2,.95,.55)
+    for(const side of [-1,1])tower(0xbacdde,x+side*6.5,h/2,z,1.3,h+1,13.7)
+  }
   const distant=b.finish(sky)
-  distant.scale.y=.81
+  distant.scale.y=.825
   return sky
 }
 
 const homes = [0xf5e1b8,0x9cbdc1,0xcf8766,0xd49b54,0xe9bd8f,0x809bab,0xd8ceac,0xb5be98]
 const roofs = [0x455469,0x4b5e63,0x695858,0x485665,0x725b4c]
-const foliage = [0x8fbd47,0x82b94e,0x6aad50,0xb2ca4c,0x71af54,0xa4c74b,0x84b340,0x54a764]
+const foliage = [0x658060,0x697e4c,0x456f52,0x92a457,0x68835a,0x6a8044,0x829354,0x3c634e]
 
-function streetKit(base, detail, random) {
+export function streetKit(base, detail, random) {
   const B=base.box, D=detail.box, pick=list=>list[Math.floor(random()*list.length)]
   const either = () => random()<.5 ? -1 : 1
+  function cluster(type,tone,x,y,z,w,h,d,roll,yaw){
+    base.put(type,tone,x,y,z,w*.83,h*.86,d*.83,roll,yaw)
+    detail.put('leaves',tone,x,y,z,w*1.24,h*1.17,d*1.23,roll,yaw)
+  }
   function tree(x,z,h,tone=pick(foliage)){
-    const radius=h*(.245+random()*.088)
-    const wood=pick([0x755044,0x6e4b39,0x73563b])
-    base.post(wood,x,h*.28,z,h*.042,h*.56,h*.042)
+    const radius=h*(.213+random()*.072)
+    const wood=pick([0x685344,0x5d5446,0x695547])
     const rot=random()*PI
-    for(const sign of [1,-1]){
-      base.post(wood, x+sign*h*.076*cos(rot),h*.453,z-sign*h*.076*sin(rot),
-        h*.027,h*.27,h*.027, -sign*.67, rot)
+    base.put('bark',wood,x,0,z,h,h,h,0,rot)
+    const irregular=seeded(Math.floor(rot*7799))
+    const lean=irregular()-.5
+    const centerX=x+lean*radius*.68
+    const stretch=.857+irregular()*.48
+    cluster('crown',tone,centerX,h*.765,z,radius*stretch,h*.214,radius*.87,lean*.41,rot)
+    for(let i=0;i<5;i++){
+      const a=i*2.4+.21-rot
+      const size = (.431+random()*.31)*radius
+      const y=h*(.573+i*.029+random()*.081)
+      const shade=i%3?tone:new THREE.Color(tone).lerp(new THREE.Color(pick(foliage)),.42).getHex()
+      const dist=(.55+irregular()*.239)*radius
+      const cx=x+dist*cos(a),cz=z+dist*sin(a)
+      const height=size*(.52+.65*irregular())
+      const width=size*(.86+.63*irregular())
+      cluster('ball',shade,cx,y,cz,width,height,size,.67*(irregular()-.5),rot+i*.4)
+      if(i%2===0){
+        const offset=size*(.39+irregular()*.39)
+        cluster('ball',shade,cx+offset*cos(a),y+.5*height,cz+offset*sin(a),.71*width,.6*height,.67*size,-lean,rot+i)
+      }
     }
-    base.put('crown', tone,x,h*.755,z,radius,h*.275,radius,.2,rot)
-    for(let i=0; i<5; i++){
-      const a = i*PI*.4+rot
-      const size = (.45+random()*.32)*radius
-      const y = h*(.57+random()*.18)
-      base.put('ball',i%3 ? tone : pick(foliage), x+radius*.64*cos(a),
-        y,z+radius*.64*sin(a),size,size*1.1,size,.23,rot+i*.4)
-    }
-    B(0x699347,x,.109,z,.78,.014,.73)
+    base.post(0x655541,x,.111,z,h*.079,.023,h*.079)
   }
 
   function shrub(x,z,s,tone=pick(foliage),soil=.1){
-    base.put('ball',tone,x,soil+s*.42,z,s,s*.8,s*.88,0,random()*6)
+    const tilt=random()*6
+    base.put('ball',tone,x,soil+s*.38,z,s*.82,s*.61,s*.69,0,tilt)
+    detail.put('leaves',tone,x,soil+s*.46,z,s*.99,s*(.66+tilt*.04),s*.91,.13*sin(tilt),tilt)
   }
 
   function lamp(x,z){
@@ -360,8 +635,13 @@ function streetKit(base, detail, random) {
     if(garden<.36) {
       for(const sign of [-1,1]) fence(x+sign*(plot*.25+.6),plot/2-1.38,9.48)
     }else if(garden<.72){
-      const hedge=pick([0x78a03f,0x548842,0x7c9e3a])
-      for(const sign of [-1,1]) B(hedge,x+sign*(plot*.25+.67),.65,9.97,plot/2-1.58,1.07,1.25)
+      const hedge=pick([0x677f36,0x557b40,0x698634])
+      for(const sign of [-1,1]){
+        const wx=x+sign*(plot*.25+.67)
+        B(hedge,wx,.46,9.97,plot/2-1.88,.71,1.06)
+        for(let i=0;i<6;i++)
+          detail.put('leaves',hedge,wx+(i-2.5)*(plot/2-1.55)/6,.553,9.97,.763,.646,.706,.1,i*.3)
+      }
     }
     if(random()<.7)mailbox(x-1.23,9.03)
     if(random()<.68)tree(x+plot*.474,11+random()*3,5.5+random()*3)
@@ -419,13 +699,14 @@ function streetKit(base, detail, random) {
 }
 
 export function createCity(scene) {
-  const geometries=makePalette()
+  const geometries=makePalette(true)
   const material=new THREE.MeshLambertMaterial({vertexColors:true})
   const sky=createHorizon(scene, geometries)
-  scene.fog=new THREE.Fog(0xcbe3ec,58,262)
+  scene.fog=new THREE.Fog(0xe4e1d8,35,195)
   const city=new THREE.Group()
   city.name='Neighborhoods'
   scene.add(city)
+  const compact=globalThis.matchMedia?.('(pointer: coarse)').matches
   const zones=[]
   const random=seeded(425672)
   const grid=[-100,0,100,200]
@@ -438,7 +719,10 @@ export function createCity(scene) {
       const distant=base.finish(city,false,true)
       const buildings=base.finish(city,true)
       const trim=detail.finish(city)
-      zones.push({x,z,w,d,buildings,trim,distant})
+      const leaves=trim.getObjectByName('leaves')
+      if(leaves)buildings.add(leaves)
+      const bark=buildings.getObjectByName('bark')
+      zones.push({x,z,w,d,buildings,trim,distant,leaves,bark})
     }
     function side(ox,oz,rot,main,hero=false){
       base.origin(ox,oz,rot)
@@ -454,8 +738,8 @@ export function createCity(scene) {
           townhouse(px,pitch-.55,2+Math.floor(random()*3),
             [brick,0xcd986e,0xa7523c,0xdcad82,0xb96c50][i])
         } else if(hero){
-          const homesHere=rot>0 ? [0x8aafb8,0xebc590,0xb56548,0xf1d7ad,0x88acad]
-            :[0xe3ae79,0x89afb0,0xf5dfa8,0xb87257,0xecbf7f]
+          const homesHere=rot>0 ? [0x9cabae,0xbba08e,0x995e4e,0xddd6c9,0xa1aba5]
+            :[0xceb69a,0x7e918b,0xd6cdb9,0x9a6754,0xc1afa2]
           home(px,pitch,homesHere[i],i===3?1:2)
         } else home(px,pitch)
         tree(px,26+6*random(),9+random()*6)
@@ -469,6 +753,13 @@ export function createCity(scene) {
           : (northbound?[16,35,50,79]:[16,35,57,79])[i]+random()*3
         const height=hero ? [9,10,9.8,10][i] : (northbound?9:7)+random()*3
         tree(px,northbound&&i===2?6.34:5.85,height,hero?foliage[(i+(rot>0?2:0))%foliage.length]:undefined)
+      }
+      // Pavement joints and slotted grates along the curb. They share the
+      // existing near-field batch, so there is no draw-call cost at distance.
+      for(let pos=13;pos<=87;pos+=4)detail.box(0x938b82,pos,.129,5.13,.018,.004,.255)
+      for(const pos of [13,46,87]){
+        detail.box(0x343736,pos,.014,4.806,.887,.018,.335)
+        for(let i=0;i<9;i++)detail.box(0x777775,pos+.099*(i-4),.026,4.806,.047,.012,.339)
       }
       lamp(hero?26:24+random()*4,5.67)
       lamp(hero?72:71+random()*4,5.67)
@@ -516,9 +807,12 @@ export function createCity(scene) {
       const dx = Math.max(0,Math.abs(x-zone.x)-zone.w)
       const dz = Math.max(0,Math.abs(z-zone.z)-zone.d)
       const dist = dx*dx+dz*dz
-      zone.buildings.visible = dist<64*64
-      zone.trim.visible = dist<40*40
-      zone.distant.visible = !zone.buildings.visible && dist<237*237
+      zone.buildings.visible = dist<58*58
+      // Mid-distance branches keep the same shape with fewer leaf layers.
+      if(zone.leaves)zone.leaves.geometry=dist<28*28?geometries.leaves:geometries.leavesSimple
+      if(zone.bark)zone.bark.geometry=dist<28*28?geometries.bark:geometries.barkSimple
+      zone.trim.visible = dist<(compact?30*30:40*40)
+      zone.distant.visible = !zone.buildings.visible && dist<195*195
     }
   }
 }

@@ -81,6 +81,15 @@ Start with the [DDS Drivers’ Manual](https://dds.georgia.gov/drivers-manual), 
 - [x] Stopped emergency vehicle and breakdown flashers — `emergencyShoulder`, `hazards`
 - [x] Railroad warning lamps, gate and blue emergency contact sign — `gateDown`, `railHelp`
 
+## Georgia freeway supplement
+
+| Focus | Visual exercises |
+|---|---|
+| HOV eligibility, HOT lanes, tolls and access | `hovAtlanta`, `north85`, `newRates`, `hotOnly`, `tollRates`, `expressGate` |
+| Meters and signal phases | `rampMeter`, `perGreen`, `meterAhead` |
+| Exit lanes and speed | `exitOnly`, `exitLeft`, `rampSpeed`, `minSpeed`, `exitSplit` |
+| Roadside help | `roadside511` |
+
 ## Public practice illustrations
 
 | DDS sample number | Recognition target | Question ID |
@@ -97,7 +106,7 @@ The audit covers visual concepts in the cited DDS material. Practice drawings si
 
 - [ ] DDS can update its manual or public sample. Recheck when either edition changes. Examples of express lane eligibility, toll programs and local restrictions can also change. The questions use the displayed access rules and avoid relying on a fixed list of toll exemptions.
 - [ ] The private exam item bank is unavailable. This checklist cannot establish which questions will appear or whether other signs might be tested. National sign inventories, local variations, campaign posters and decorative logos fall outside this audit.
-- [ ] Each identifier maps to a visual exercise. Only a subset appears along simulated roads. Review the library for the full set of 180 exercises.
+- [ ] Each identifier maps to a visual exercise. Only a subset appears along simulated roads. Review the library for the full set of 195 exercises.
 
 ## Recheck the mapping
 

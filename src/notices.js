@@ -2,6 +2,6 @@ import pmndrs from '../LICENSE.pmndrs.md?raw'
 import ocean from '../LICENSE.oceandrive.md?raw'
 import three from '../node_modules/three/LICENSE?raw'
 import lucide from '../node_modules/lucide/LICENSE?raw'
-import inter from '../node_modules/@fontsource-variable/inter/LICENSE?raw'
-import space from '../node_modules/@fontsource-variable/space-grotesk/LICENSE?raw'
-export const notices=[['pmndrs/racing-game',pmndrs],['Ocean Drive',ocean],['Three.js',three],['Lucide',lucide],['Inter',inter],['Space Grotesk',space]]
+import geist from '../node_modules/@fontsource-variable/geist/LICENSE?raw'
+export const notices=[['pmndrs/racing-game',pmndrs],['Ocean Drive',ocean],['Three.js',three],['Lucide',lucide],['Geist',geist]]
+notices.push(['Atlanta streets','Peachtree Street and the surrounding map use simplified 2025 TIGER/Line road centerlines from the U.S. Census Bureau, Fulton County, Georgia. Lane markings, traffic and control timing are training examples. https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_13121_roads.zip'],['Road and verge surfaces','Poly Haven CC0 assets. Asphalt 02 by Rob Tuytel, https://polyhaven.com/a/asphalt_02. Grass Ground by Charlotte Baglioni, https://polyhaven.com/a/grass_ground.'])

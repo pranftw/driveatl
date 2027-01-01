@@ -121,6 +121,36 @@ const divider = rect(3,3,114,114,'#50545d',8)+rect(55,3,10,114,'#75a774')+line('
 const smallCar=(x,y,heading=0)=>group(`translate(${x} ${y}) rotate(${heading}) scale(.54)`,travel(0,0))
 
 const drawings = {
+  // Freeway sign studies. Exit names, destinations and rates are examples.
+  north85: panel(label('NORTH',30,18,66,W)+group('translate(29 35) scale(.51)',smallInterstate('85')),93,106,guideGreen,W),
+  rampMeter: rect(42,48,36,70,ink,5)+circle(60,66,12,lensRed)+circle(60,99,12,'#343842')
+    +group('translate(1 -36) scale(.98)',panel(label('STOP HERE',58,14,81)+label('ON RED',74,15,61),101,42)),
+  perGreen: panel(label('1 VEHICLE',43,20,86)+label('PER',66,20,38)+label('GREEN',90,21,68),108,89),
+  meterAhead: group('translate(10 19) scale(.83)',warning(label('RAMP',47,12,32)+label('METERED',60,12,60)+label('WHEN',73,12,36)+label('FLASHING',86,12,47)))
+    +rect(49,2,22,23,ink,4)+circle(60,13,8,amber)+shine(60,13,8,amber),
+  exitOnly: panel(label('Peachtree',45,17,87,W)+label('Street',63,17,53,W)
+    +rect(6,71,108,25,Y)+label('EXIT',89,16,33,ink,26)+label('ONLY',89,16,36,ink,92)
+    +path('M54 74H61V83H66L57 93L48 83H54Z'),117,84,guideGreen,W),
+  exitLeft: panel(rect(7,19,52,18,Y)+label('LEFT',33,15,39,ink,33)+label('EXIT',33,15,32,W,83)
+    +group('translate(9 32) scale(.45)',smallInterstate('75'))+label('NORTH',60,14,41,W,82)
+    +group('translate(61 61) scale(.37) rotate(-135 60 60)',arrow(W)),117,94,guideGreen,W),
+  rampSpeed: panel(label('RAMP',31,22,65)+label('30',83,60,63)+label('MPH',106,22,58),88,116,Y),
+  minSpeed: panel(label('SPEED LIMIT',22,15,74)+label('65',57,41,49)+line('M20 62H100',2)
+    +label('MINIMUM',78,14,68)+label('40',108,35,46)),
+  newRates: panel(rect(6,21,108,20,Y)+label('NEW TOLL RATES',35,13,100)
+    +label('EXPRESS LANES',58,13,98,W)+rect(8,65,104,28,ink)+label('NEXT  $1.50',84,15,94,amber),117,89,guideGreen,W),
+  hotOnly: panel(label('EXPRESS',39,16,82,W)+label('LANES',55,16,62,W)
+    +rect(8,61,104,31,ink)+label('HOT 3+ ONLY',82,18,96,amber),117,88,guideGreen,W),
+  tollRates: panel(label('EXPRESS LANES',34,13,98,W)+rect(8,40,104,53,ink)
+    +label('NEXT',60,14,38,amber,32)+label('$1.00',60,14,38,amber,87)
+    +label('LAST',84,14,38,amber,32)+label('$4.00',84,14,38,amber,87),117,90,guideGreen,W),
+  roadside511: panel(label('TRAVEL',32,17,73,W)+label('INFO',50,18,47,W)
+    +label('511',93,48,68,W),96,104,blue,W),
+  expressGate: asphalt+line('M23 2V117M98 2V117',3,W)+rect(12,43,15,20,ink)
+    +rect(18,47,89,10,W)+[20,40,60,80,100].map(x=>path('M'+x+' 47h7l-4 10h-7Z',R)).join('')
+    +smallCar(60,91)+group('translate(40 0) scale(.33)',xSignal(lensRed)),
+  exitSplit: asphalt+line('M7 4V116M51 4V116M51 85L109 4',3,W)
+    +line('M53 63L61 70M53 44L70 57M53 25L78 46M53 6L88 34',3,W)+smallCar(29,78),
   stop,
   allWay: panel(label('ALL WAY',72,34,97,W),117,55,R,W),
   yield: yieldSign,
@@ -318,6 +348,8 @@ const drawings = {
     +line('M68 51L77 62M68 70L88 93M68 90L89 115',3,W)+smallCar(43,86),
   hovEntry: road+diamondMark+dash(60,W)+smallCar(83,79),
   hovSolid: road+diamondMark+line('M57 3V117M64 3V117',3,W)+smallCar(83,79),
+  hovAtlanta: panel(rect(19,5,82,37,ink)+line('M60 10L81 23L60 36L39 23Z',3.6,W)
+    +label('HOV',66,25,61)+label('2+',91,31,40)+label('ONLY',109,19,57)),
   hovHours: panel(rect(19,5,82,26,ink)+path('M60 7L76 18L60 29L44 18Z','none',W,2.3)
     +label('HOV 2+',53,24,68)+label('ONLY',74,21,49)+label('6–9 AM',91,17,57)+label('MON–FRI',107,15,63)),
   diverging: rect(2,2,116,116,'#8bb281',6)+line('M1 50H119M1 70H119',16,grey)+line('M1 50H119M1 70H119',1.2,W)
@@ -357,6 +389,51 @@ export function signSVG(id) {
 // Original scenarios keyed to Georgia DDS, Drivers’ Manual §7. Some prompts
 // apply right-of-way and turning rules from §5 to signs in the handbook.
 const questions = [
+  ['hovAtlanta','Carpool lane','This high-occupancy vehicle sign has no hours posted. Which ordinary passenger car meets its occupancy rule on Sunday?',
+    ['A solo car with a Peach Pass','A driver with one passenger','A solo electric car with an alternative fuel plate'],1,
+    'Count the driver. Two people meet this posted requirement. The federal alternative fuel exemption expired September 30, 2025.','gdot-afv'],
+  ['north85','Interstate direction','The Connector splits ahead. Which route and direction does this panel identify?',
+    ['I-85 North','I-75 North','Exit 85 for North Avenue'],0,
+    'Read the shield and compass direction together. Look for the lane arrows on the full overhead signs well before the split.'],
+  ['rampMeter','Red ramp meter','A red meter faces your entrance lane. The freeway itself looks clear. Where do you wait?',
+    ['At the far end of the acceleration lane','On the shoulder beside the signal','Behind the stop line until your green'],2,
+    'The meter controls releases from the ramp. A green lets you accelerate toward a gap. Through traffic still has priority.','gdot-meter'],
+  ['perGreen','Vehicles per green','The car ahead passes the active meter on green under this sign. How many more may take that same green in your lane?',
+    ['None','One','Two if the ramp is clear'],0,
+    'This example permits one vehicle per green. Stop at the line and wait for the next green for your lane. Read the number at each ramp.','meter-sign'],
+  ['meterAhead','Metered ramp ahead','The yellow beacon on this sign flashes. What should you expect around the curve?',
+    ['A closed freeway','An active entrance signal and possibly a queue','A crossing for buses only'],1,
+    'The flashing warning announces a metered entrance. Check for the back of the line and watch your lane’s signal.','meter-ahead'],
+  ['exitOnly','Exit-only lane','This panel is directly above you. You want to stay on the freeway and a long dashed opening is clear to the left.',
+    ['Continue in this lane past the exit','Drive along the shoulder until the exit ends','Signal, check and move left safely before the split'],2,
+    'The marked lane leaves the freeway. If you cannot move over safely, take the exit and reroute.','exit-guide'],
+  ['exitLeft','Left exit','You need the route on this sign. Where should you plan to leave the main lanes?',
+    ['On the right because this is an interstate','On the left as marked','On either side of the median'],1,
+    'The LEFT plaque and diagonal arrow identify a left exit. Choose a legal lane early. The sign does not permit crossing a restricted lane.','exit-guide'],
+  ['rampSpeed','Ramp advisory speed','What does the yellow 30 mean as you enter a curving ramp?',
+    ['A minimum speed','A new 30 mph freeway limit','A recommended ramp speed in good conditions'],2,
+    'Slow in the deceleration lane before the curve. This yellow sign gives an advisory speed. Poor grip or visibility may call for less.','ramp-advice'],
+  ['minSpeed','Posted minimum','On a clear, dry road your vehicle cannot maintain even 40 mph. The lanes are otherwise flowing freely. What is the safer plan?',
+    ['Leave at a safe exit and choose a suitable road','Travel on the shoulder','Continue in the left lane with hazard lights'],0,
+    'Observe the posted minimum under normal conditions. Slow as needed for safety, including queues, weather and hazards.','s5'],
+  ['newRates','New toll rates','A yellow banner appears where the I-85 Express Lanes meet the Extension. What changes?',
+    ['The existing toll doubles retroactively','The next facility has its own charge','The lane becomes free after this sign'],1,
+    'The original corridor and Extension are priced separately. Take the next available legal exit to avoid continuing into the second facility. The drawing uses an example price.','peach85'],
+  ['hotOnly','Temporary occupancy restriction','You are alone with a valid toll pass. An I-85 entrance board now reads HOT 3+ ONLY. May you pay to enter?',
+    ['No, stay in the general lanes','Yes, paying overrides the message','Yes, if you plan to take the next exit'],0,
+    'This incident message restricts access to carpools of three or more. Follow current lane directions even if your usual trip permits paid solo entry.','pass-faq'],
+  ['tollRates','Two toll prices','This example lists a top and bottom price from your entrance. You intend to ride to the last exit of this facility. Which amount applies?',
+    ['$1','$5','$4'],2,
+    'Peach Pass describes the upper figure as the rate to the next exit and the lower figure as the rate to the last. The prices here are illustrative.','pass-faq'],
+  ['roadside511','Georgia 511','You have a flat tire on I-285 and are safely clear of traffic. Nobody is hurt or in immediate danger. What can this number help with?',
+    ['A test appointment','Roadside help from a metro Atlanta HERO unit','A toll refund'],1,
+    'Dial 511 from safety and request an operator for interstate roadside help. In an emergency, call 911.','ga511'],
+  ['expressGate','Reversible lane gate','You see this barrier across an express ramp. Navigation says your direction should be open.',
+    ['Go around the end if clear','Move the barrier to the side','Stay out and follow an open route'],2,
+    'Never enter a closed or closing reversible lane. The direction can change with demand and the posted schedule is approximate.','s5'],
+  ['exitSplit','Painted exit triangle','The striped triangular area has already begun on your right. You need that exit. What is your next move?',
+    ['Continue forward and reroute at a later exit','Cross the stripes if no car is beside you','Stop in the triangle for a gap'],0,
+    'Follow the marked travel lanes. Leave only at a designated exit and never reverse on the freeway.','s8'],
   ['stop','Stop','There is a stop line several feet before this sign. Where must you first come to a complete stop?',
     ['At the signpost','At the marked line','At the far edge of the crosswalk'],1,
     'Stop before crossing the line, even when you see no traffic. Without a line, stop before the near crosswalk. Without either, stop where you can see traffic before entering.'],
@@ -908,3 +985,21 @@ const questions = [
 ]
 export const signQuestions = questions.map(([id,title,question,choices,answer,explanation,source='s7']) =>
   ({id,title,question,choices,answer,explanation,source}))
+
+// An illustrative northbound gantry at the split. Reuse the quiz shield artwork.
+export function splitGantry(){
+  const guide=(x,number,city,len,turn)=>group('translate('+x+' 10)',
+    rect(0,0,196,100,'#126447',5)+rect(3,3,190,94,'none',3,W,1.7)
+    +group('translate(29 8) scale(.38)',smallInterstate(number))
+    +label('NORTH',40,21,81,W,118)+label(city,77,25,len,W,turn?85:111)
+    +group('translate('+(turn?147:9)+' 56) scale(.33) rotate('+(turn?-45:-135)+' 60 60)',arrow(W)))
+  return `<svg class="gantry" viewBox="0 0 530 178" aria-hidden="true">
+    ${circle(386,100,84,'#ff671a')}
+    ${path('M0 156H64V152H92V133H120V148H154V140H191V162H258V139H314V164H369V146H405V156H530V178H0Z','var(--hairline)')}
+    ${line('M27 173V55H503V173',7,'var(--text)')}
+    ${line('M27 35H503V55H27V35'+Array.from({length:12},(_,i)=>'M'+(27+40*i)+' 55l20 -20 20 20').join(''),2,'var(--text)')}
+    ${guide(62,'75','Marietta',97,false)}
+    ${guide(272,'85','Greenville',121,true)}
+    ${rect(0,171,530,7,'var(--text)')}
+  </svg>`
+}

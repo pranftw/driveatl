@@ -28,4 +28,17 @@ The [DDS practice page](https://dds.georgia.gov/testing-and-training/practice-te
 | 37, 39 | Railroad gates and warning lights | `rr-rail-arm`, `rr-rail-second` |
 | 46–50 | Visual sign recognition | `merge`, `noRight`, `slippery`, `school`, `hill` |
 
-The source banks contain 225 original [rules questions](src/bank.js) and 180 [sign, signal and marking questions](src/signs.js). See the [visual inventory](SIGN-COVERAGE.md) and [handoff](HANDOFF.md) for integration status. This audit covers the public sample only. Use the full manual and check current DDS instructions before your visit.
+The source banks contain 245 original [rules questions](src/bank.js) and 195 [sign, signal and marking questions](src/signs.js). See the [visual inventory](SIGN-COVERAGE.md) and [handoff](HANDOFF.md) for integration status. This audit covers the public sample only. Use the full manual and check current DDS instructions before your visit.
+
+## Additional coverage and gaps
+
+| Practice | What is checked | Test |
+|---|---|---|
+| 31 scored drives and a free drive | Guided and manual inputs, traffic conflicts, ties, signals and alternatives | [Route replays](test/replay.test.js), [driving](test/drive.test.js), [roundabout](test/roundabout.test.js) |
+| Midtown | Three signal patterns, manual steering, stop lines, opposing vehicles and lane boundaries | [Peachtree](test/midtown.test.js) |
+| Four freeway drives and 19 decision trips | Entry, gaps, carpool and solo HOV eligibility, lane lines, emergencies, toll differences and exits | [Driving](test/replay.test.js) and [freeway study](test/freeway-study.test.js) |
+| Knowledge and review | Independent thresholds, fresh exams, question and sign integrity, dated daily challenge, optional transition practice | [Study checks](test/daily.test.js) |
+
+The 586 items include 245 rule questions, 195 illustrations, 126 decisions in 42 trips and 20 daily-only prompts. The freeway and transition collections reuse relevant items. The opt-in transition switch exposes seven additional items within that total. [Research notes](RESEARCH.md) explain the road and learner evidence.
+
+Remaining work includes a line-by-line legal audit beyond the sample, more traffic combinations and validating the training maneuvers with instructors. Some topics such as blowouts, ramp meters and toll-account decisions are interactive questions only. The game cannot evaluate actual head movements, real braking distances or a driver’s eligibility.

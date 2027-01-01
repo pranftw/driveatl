@@ -1,18 +1,21 @@
+import {asphalt,lawn} from './terrain.js'
+export {asphalt}
 import * as T from 'three'
 import {box, mesh, batch, label, group, paintText} from './models.js'
 import {signSVG} from './signs.js'
 export const grid=[-100,0,100,200]
 export const avenues=['Spring St NW','Peachtree St NE','Piedmont Ave NE','Juniper St NE']
 export const streets=['14th St NE','10th St NE','5th St NE','North Ave NE']
-const white=0xfffcf0,iron=0x596573,yellow=0xffc329, lineY=.013
+const white=0xe6e3d9,iron=0x606971,yellow=0xe9b44a, lineY=.013
 const textures={}
 export function signMaterial(id,back=false){
   const key=id+(back?'Back':'')
   if(textures[key])return textures[key]
   const img=new Image(), map=new T.Texture(img)
   map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=4
-  img.onload=()=>{map.needsUpdate=true}
+  map.anisotropy=8
+  map.minFilter=T.LinearMipmapLinearFilter
+  img.onload=()=>{map.needsUpdate=true;window.dispatchEvent(new Event('signready'))}
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(signSVG(id))
   const mat=new T.MeshBasicMaterial({map,alphaTest:.45,color:back?0x8794a3:0xffffff})
   if(back)mat.onBeforeCompile=shader=>{
@@ -20,8 +23,12 @@ export function signMaterial(id,back=false){
   }
   return textures[key]=mat
 }
-export function sign(parent,id,x,z,y=2.38,size=1.48,pole=true){
-  if(pole)box(parent,iron,x,y*.5,z,.082,y,.082)
+export function sign(parent,id,x,z,y=2.38,size=1.35,pole=true){
+  if(pole){
+    box(parent,iron,x,y*.5,z,.067,y,.072)
+    box(parent,0xa4a8aa,x-.018,y*.5,z+.037,.026,y,.006)
+    box(parent,0x60615d,x,.169,z,.116,.177,.116)
+  }
   label(parent,signMaterial(id),x,y,z+.05,size,size)
   label(parent,signMaterial(id,true),x,y,z-.05,size,size).rotation.y=Math.PI
 }
@@ -36,33 +43,19 @@ function streetName(parent,name,x,z){
   box(parent,0x135840,x,2.87,z,2.68,.55,.075)
   label(parent,face,x,2.87,z+.05,2.68,.55)
 }
-export function asphalt(){
-  const tile=document.createElement('canvas')
-  tile.width=tile.height=256
-  const ctx=tile.getContext('2d'),data=ctx.createImageData(256,256)
-  let seed=482
-  for(let i=0;i<data.data.length;i+=4){
-    seed=seed*16807%2147483647
-    const v=88+Math.round(seed/2147483647*14)
-    data.data.set([v-2,v+1,v+9,255],i)
-  }
-  ctx.putImageData(data,0,0)
-  const map=new T.CanvasTexture(tile)
-  map.wrapS=map.wrapT=T.RepeatWrapping
-  map.repeat.set(80,80)
-  map.anisotropy=4
-  map.colorSpace=T.SRGBColorSpace
-  return new T.MeshLambertMaterial({map})
-}
-function signal(parent,x,z){
+export function signal(parent,x,z){
   const base=group(parent,x,5.45,z)
-  box(base,0xe8a223,0,0,0,.59,1.64,.36)
-  box(base,0x202b37,0,0,.173,.532,1.574,.18)
+  box(base,0xc08830,0,0,0,.59,1.64,.36)
+  box(base,0x1f2429,0,0,.173,.532,1.574,.18)
   const lamps=[0xff2516,0xffb907,0x18fc93].map((c,i)=>{
     const y=.495-i*.495
     box(base,0x212b33,0,y+.204,.343,.442,.057,.32)
+    const rim=mesh(base,new T.CylinderGeometry(.213,.213,.044,18),0x111619,0,y,.264)
+    rim.rotation.x=Math.PI/2
+    const hood=mesh(base,new T.CylinderGeometry(.211,.218,.235,16,1,true,-Math.PI*.52,Math.PI*1.04),0x131a20,0,y,.363)
+    hood.rotation.x=-Math.PI/2
     const lamp=new T.MeshBasicMaterial({color:c})
-    mesh(base,new T.CircleGeometry(.191,16),lamp,0,y,.27)
+    mesh(base,new T.CircleGeometry(.192,24),lamp,0,y,.288)
     return [lamp,c]
   })
   batch(base)
@@ -74,15 +67,19 @@ export function roads(scene){
   const tarmac=mesh(ground,new T.PlaneGeometry(660,660,22,22),asphalt(),50,0,50)
   tarmac.rotation.x=-Math.PI/2;tarmac.receiveShadow=true
   const surfaces=group(ground)
+  const plots=new T.InstancedMesh(new T.PlaneGeometry(90,90),lawn(),25)
+  ground.add(plots)
+  plots.receiveShadow=true
+  let plot=0
   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
     const x=i*100+50,z=j*100+50
-    box(surfaces,0x8db751,x,.026,z,90,.15,90)
+    plots.setMatrixAt(plot++,new T.Matrix4().makeRotationX(-Math.PI/2).setPosition(x,.101,z))
     for(const side of [-1,1]){
-      box(surfaces,0xc6bcad,x+side*44.87,.048,z,.26,.158,90)
-      box(surfaces,0xc6bcad,x,.048,z+side*44.87,90,.158,.26)
+      box(surfaces,0xb1b0a8,x+side*44.87,.048,z,.26,.158,90)
+      box(surfaces,0xb1b0a8,x,.048,z+side*44.87,90,.158,.26)
       const off=42.3*side
-      box(surfaces,0xd2c7b9,x+off,.112,z,2.2,.019,90)
-      box(surfaces,0xd2c7b9,x,.11,z+off,90,.019,2.2)
+      box(surfaces,0xc3c1b9,x+off,.112,z,2.2,.019,90)
+      box(surfaces,0xc3c1b9,x,.11,z+off,90,.019,2.2)
       if(i===-2||i===2||j===-2||j===2)continue
       for(let m=-39;m<=39;m+=3){
         box(surfaces,0xb0aa9d,x+off,.122,z+m,2.2,.003,.022)
@@ -172,7 +169,7 @@ export function roads(scene){
       if(!j.base.visible||j.type!=='light')continue
       j.entries.forEach(({a,b},i)=>{
         const light=s.m.free ? freeLight(s.time,i%2===0) : i%2===0?s.light:s.crossLight
-        const display=j.selected&&s.m.flash!==undefined&&s.time%.96>.54?-1:light
+        const display=j.selected&&s.m.flash!==undefined&&(s.flashClock??s.time)%.96>.54?-1:light
         a(display);b(display)
       })
     }

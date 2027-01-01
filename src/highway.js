@@ -3,6 +3,9 @@ import { checkSpeed, collide, mph, praise, warn } from './lessons.js'
 
 // Match the lane paint and signs in freeway.js. Distances are meters north of spawn.
 const join = 110, taper = 350, end = 410, exit = 920, fork = 1120, posted30 = 1250, finish = 1350
+// The same access zones drive pavement paint, coaching and crossing checks.
+export const hovOpenings = [[190, 380], [650, 860]]
+const hovFinish = 950
 const rampX = d => 14.5 + .075 * Math.max(0, d - fork)
 const laneX = (lane, d) => lane >= 3 ? rampX(d) + (lane - 3) * 4 : 2.5 + lane * 4
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
@@ -29,6 +32,16 @@ export function initHighway(s) {
   s.cruise = 0
   s.distance = join
   s.status = 'Accelerate with W or cruise at 50 with F'
+  if (s.m.hov) {
+    // Begin in moving traffic immediately to the right of the diamond lane.
+    Object.assign(s.car, {x: 6.5, z: 0, speed: 50 / mph})
+    Object.assign(s.road, {lane: 1, merged: true})
+    s.cruise = 50
+    const flow = [[121,23.1],[-84,22.9],[-240,23.3],[107,22.1],[-90,22.6],[-242,23.8],[76,23.9],[-109,23.6]]
+    flow.forEach(([d,v],i)=>Object.assign(s.traffic[i],{z:-d,v,target:v}))
+    s.distance = hovOpenings[0][0]
+    s.status = ''
+  }
   return s
 }
 
@@ -97,6 +110,10 @@ function crossLine(s, lane) {
   const dir = Math.sign(lane - r.lane)
   if (!r.pending || r.pending.dir !== dir) startShift(s, dir)
   const {signal, rear, shoulder, open} = r.pending
+  if (s.m.hov && lane === 0 && s.m.solo) {
+    warn(s, 'hov-solo', 'HOV 2+ requires a passenger', 'You are driving alone in an ordinary car. A dashed line marks an access point for eligible vehicles only.')
+  }
+  if (s.m.hov && lane === 0) r.safe = 0
   const entry = !r.merged && r.lane === 3 && lane === 2
   if (entry && d < join) {
     warn(s, 'early', 'Solid entrance line', 'Stay in the acceleration lane until the solid white line ends. Merge over the dashes.')
@@ -183,6 +200,12 @@ function advance(s, keys, dt, assist) {
 function checkRoad(s) {
   const {car: c, road: r} = s
   const d = -c.z
+  // Check the full crossing. The rear wheels must clear the paint before
+  // the access zone ends, even when the center crossed during the opening.
+  if (s.m.hov && Math.abs(c.x - 4.5) < 1.04 &&
+      !hovOpenings.some(([start,end])=>d >= start + 1.3 && d <= end - 1.3)) {
+    warn(s, 'hov-line', 'Double solid white lines', 'Stay in your lane until the dashed opening. If you miss it, keep going and use the next opening.')
+  }
   if (c.x < 1.22) return warn(s, 'median', 'Median barrier', 'Keep the solid yellow line on your left and all wheels in your lane.', true)
   if (d >= fork && !r.exited) return warn(s, 'miss', 'Exit missed', 'Continue to the next exit in real traffic. Never reverse or cut across the striped triangle.', true)
   const edge = d < taper ? 16.5 : d < end ? 16.5 - (d - taper) / 15 : d < exit ? 12.5 : rampX(d) + 2
@@ -259,8 +282,50 @@ export function stepFreeway(s, keys, dt, assist = true) {
   return true
 }
 
+function hovPractice(s, assist) {
+  const {road:r, car:c, m} = s
+  const [[enter,close],[leave,last]] = hovOpenings
+  const d = -c.z
+  if (m.solo) {
+    if (d >= close && !s.errors.some(e=>e.id === 'hov-solo')) s.checks[0] = true
+    if (d >= close && r.lane === 2) s.checks[1] = true
+    s.checks[2] = r.exited
+    s.distance = Math.max(0, exit - d)
+    if (r.lane === 1 && !r.shift && d < close) s.status = 'Solo driver. Stay out of HOV.'
+    else if (r.lane < 2 && !r.shift) s.status = shiftTip(s, 1, assist, true)
+    else s.status = guidance(s, assist)
+    if (d < finish) return
+  } else {
+    if (d <= close && r.lane === 0) s.checks[0] = true
+    if (d > close && !s.checks[0])
+      return warn(s, 'hov-missed', 'Missed the HOV opening', 'Stay in the general lanes. Never cut across the double lines to catch a missed opening.', true)
+    if (d > close && d < leave && r.lane !== 0)
+      return warn(s, 'hov-short', 'Left the HOV lane early', 'This route practices two separate openings. Leave at the second one after maintaining a safe following distance.', true)
+    if (r.lane === 0 && d > close && r.safe >= 4) s.checks[1] = true
+    if (s.checks[1] && r.lane === 1 && d >= leave && d <= last) s.checks[2] = true
+    if (d > last && r.lane === 0)
+      return warn(s, 'hov-exit', 'Missed the HOV exit', 'Continue in the HOV lane until the next dashed opening. Never reverse or cross the double lines.', true)
+    const entering = !s.checks[0]
+    const target = entering ? enter : leave
+    s.distance = Math.max(0, (s.checks[2] ? hovFinish : target) - d)
+    if (r.shift) s.status = 'Check the lane as you move'
+    else if (s.gap !== null && s.gap < 3) s.status = 'Ease off · Restore a 3 s gap'
+    else if (s.checks[2]) s.status = 'Stay in this lane'
+    else if (!entering && d < close) s.status = 'Keep a 3 s gap'
+    else if (d > (entering ? close : last) - 32) s.status = 'Too late. Stay in your lane.'
+    else if (d >= target - 85) s.status = shiftTip(s, entering ? -1 : 1, assist, d >= target)
+    else s.status = (entering ? 'HOV 2+ opens in ' : 'Leave HOV in ') + toFeet(target - d)
+    if (d < hovFinish) return
+  }
+  s.done = true
+  s.passed = !s.errors.length && s.checks.every(Boolean)
+  s.cruise = 0
+}
+
 export function updateHighway(s, keys, dt, assist = true) {
+  if (s.m.hov && s.time === 0 && keys.cruise) s.road.heldCruise = true
   if (!stepFreeway(s, keys, dt, assist)) return
+  if (s.m.hov) return hovPractice(s, assist)
   if (s.road.safe >= 4 && !s.checks[1]) {
     s.checks[1] = true
     praise(s, 'Safe following distance', 'Keep checking the gap. Count from when the car ahead passes a roadside marker.')

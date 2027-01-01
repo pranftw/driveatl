@@ -72,20 +72,27 @@ export function drive(car,controls,dt,assist){
 const v=new Vector3()
 export function followCamera(camera,car,view,controls,dt,snap){
   const speed=Math.abs(car.speed), steeringValue=car.steer
-  const look=(controls.rear?Math.PI:controls.lookL?-1.33:controls.lookR?1.33:0)
+  // A shoulder check looks slightly behind the driver. A chase camera on
+  // the opposite curb could put a tree or another car in the sight line.
+  const shoulder=!controls.rear&&(controls.lookL||controls.lookR)
+  const look=(controls.rear?Math.PI:controls.lookL?-1.96:controls.lookR?1.96:0)
   const h=car.h+look
   const sin=Math.sin(h),cos=Math.cos(h)
   const seated=view===1, overhead=view===2
-  const pull=overhead?4:seated?0:6.65+speed/18-(car.brake?.1:0)
-  const side=seated?-.39:Math.sin(steeringValue)*speed/9
+  // Give the instruments room on a phone. Raise the chase camera gently
+  // as speed builds so the player can track the stop bar as it approaches.
+  const portrait=clamp((1-camera.aspect)*2.3,0,1)
+  const lift=clamp(speed*.086,0,1)
+  const pull=overhead?4:seated||shoulder?0:6.65+portrait+speed/18-(car.brake?.1:0)
+  const side=seated?-.39:shoulder?0:Math.sin(steeringValue)*speed/9
   v.set(car.x-sin*pull+Math.cos(car.h)*side,
-    overhead?23:seated?1.42:3.18+(car.engine/1800)*-.05+speed*.035,
+    overhead?23:seated?1.42:shoulder?1.9:2.78+(car.engine/1800)*-.05+speed*.03+lift*.42,
     car.z+cos*pull+Math.sin(car.h)*side)
   const reset=snap||look!==camera.userData.look
   camera.userData.look=look
   camera.position.lerp(v, reset?1:Math.min(1,dt*16))
   camera.rotation.order='YXZ'
   camera.rotation.y+=angleDiff(-h-camera.rotation.y)*(reset?1:Math.min(1,dt*17))
-  camera.rotation.x=overhead?-1.325:seated?-.065:-.211
+  camera.rotation.x=overhead?-1.325:seated?-.065:shoulder?-.173:-.133-.056*lift-.031*portrait
   camera.rotation.z=lerp(camera.rotation.z,overhead?0:-steeringValue*speed/160,dt*5)
 }
