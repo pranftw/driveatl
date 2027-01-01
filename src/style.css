@@ -195,6 +195,13 @@ kbd{font:500 14px/1 Geist;display:inline-grid;place-items:center;min-width:27px;
 .legend kbd{margin-left:auto}
 
 .legal summary{cursor:pointer}
+.credits{display:flex;align-items:center;gap:8px;color:var(--text);font-size:clamp(13px,4vw,14px);line-height:1.4}
+.credits a,.credits strong{color:var(--ink);font-weight:540}
+.credits a{display:inline-flex;align-items:center;gap:1px;min-height:44px;vertical-align:baseline}
+.credits a:is(:hover,:focus-visible){color:var(--accent)}
+.modal .credits{margin:22px 0 -12px;padding-top:8px;border-top:1px solid var(--hairline)}
+.about .credits{margin-top:4px;font-size:clamp(13px,4vw,16px)}
+.about .credits+p{margin-top:8px}
 .peachreward{display:flex;align-items:center;gap:12px;font-weight:600;padding:5px 0 14px}
 .harvest>strong{display:block;font-size:42px;font-weight:570;line-height:1}
 .harvest>strong span,.harvest>span{color:var(--text)}

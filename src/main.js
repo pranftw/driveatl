@@ -17,6 +17,7 @@ import {yard} from './lot.js'
 import {scoredRoutes as routes,start,press,tick,routeById} from './engine.js'
 import {saveProgress,loadProgress,resumeDrive,checkpoint,recordDrive} from './storage.js'
 import {createStudy} from './study.js'
+import {credits} from './notices.js'
 import {signSVG} from './signs.js'
 import {skyline,maneuver} from './illustrations.js'
 import {$,shell,titleFor,updateHud,displayLesson,drawMap,count,pad} from './hud.js'
@@ -217,7 +218,7 @@ function result(){
    checkpoint(state)
    return modal('result','Walkthrough complete','Your first right turn',`
     <p>You signaled, stopped and checked both ways. Try the first lesson at your own pace.</p>
-    <div class="buttons">${btn('go-intro','Start the first lesson','ArrowRight','primary')}${btn('reset','Replay walkthrough','RotateCcw')}${btn('lessons','Choose a drive','Route')}</div>`)
+    <div class="buttons">${btn('go-intro','Start the first lesson','ArrowRight','primary')}${btn('reset','Replay walkthrough','RotateCcw')}${btn('lessons','Choose a drive','Route')}</div>${credits}`)
  }
  if(state.nav){
    const nav=state.nav
@@ -331,7 +332,7 @@ function act(action){
    return close()
  case 'pause':
    if(tab!=='drive'||panel)return act('resume')
-   return modal('paused','Paused',title(m),`<p>${m.note}</p><div class="buttons">${resume()}${btn('reset','Restart','RotateCcw')}${btn('lessons','Lessons','List')}${btn('help','Controls','Keyboard')}</div>`)
+   return modal('paused','Paused',title(m),`<p>${m.note}</p><div class="buttons">${resume()}${btn('reset','Restart','RotateCcw')}${btn('lessons','Lessons','List')}${btn('help','Controls','Keyboard')}</div>${credits}`)
  case 'quality':saved.small=!saved.small;sim.quality(saved.small);save();return help()
  case 'assist':saved.assist=!saved.assist;save();return help()
  case 'reset':{

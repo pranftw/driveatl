@@ -8,7 +8,7 @@ import {signQuestions,signSVG,splitGantry} from './signs.js'
 import {freewayRoutes,freewayFAQ} from './freewayStudy.js'
 import {scenarios,priorityTrips} from './scenarios.js'
 import {priorityArt} from './priorityArt.js'
-import {notices} from './notices.js'
+import {credits,notices} from './notices.js'
 import {makeSet,scoreSet,allItems,byId,signPool,scenarioPool,weakSet,isEnabled} from './quiz.js'
 
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
@@ -404,7 +404,8 @@ export function createStudy(root,data,save,toDrive,goPage){
         </article></div>`:
        section==='library'?`<div class="between librarysearch"><label>${icon('Search',19)}<input id="lookup" aria-label="Search signs and meanings" type="search" autocomplete="off" placeholder="Search signs and meanings" value="${esc(query)}"></label><span id="signcount"></span></div><div class="signs" id="library"></div>`:
        section==='sources'?'<div class="studygrid resources">'+sources.filter(s=>!s.section).map(s=>'<article><h3>'+link(s.id)+'</h3><p>'+s.description+'</p></article>').join('')+'</div>':
-       `<article class="about"><h3>About DriveATL</h3><p>DriveATL is for learning and practice only. It has no affiliation with or endorsement from the Georgia Department of Driver Services (DDS). It cannot assess your real driving ability, give credit for supervised hours or guarantee an exam result.</p>
+       `<article class="about"><h3>About DriveATL</h3>${credits}
+       <p>DriveATL is for learning and practice only. It has no affiliation with or endorsement from the Georgia Department of Driver Services (DDS). It cannot assess your real driving ability, give credit for supervised hours or guarantee an exam result.</p>
        <p>Road layouts and situations are illustrative. Check current law and DDS requirements, practice with a qualified supervisor and always follow actual signs, signals and officer instructions. Never use the game while driving. To the extent permitted by law, the developer accepts no legal responsibility for harm, losses or decisions arising from use of the game.</p>
        <p>Practice questions draw on the ${link('manual')} and the ${link('official-practice')}. The actual exam can cover other material. In-game driving distances, reaction windows, speeds chosen for practice and keyboard checks are training aids. Check the current official instructions for your license class.</p>
        <p>Driving code adapts <a href="https://github.com/pmndrs/racing-game" target="_blank" rel="noopener">pmndrs/racing-game</a>. Engine and road sounds adapt <a href="https://github.com/StarKnightt/ocean-drive" target="_blank" rel="noopener">Ocean Drive</a>. Original Atlanta-inspired scenery and signs are generated in your browser.</p>
