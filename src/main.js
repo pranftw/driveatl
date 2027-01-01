@@ -36,6 +36,16 @@ function save(){
 $('score').textContent=total(saved.wins)
 const taps=new Set()
 const testing=new URLSearchParams(location.search).get('test')==='1'
+const notice=$('disclaimer')
+if(!testing){
+  notice.addEventListener('keydown',e=>e.stopPropagation())
+  notice.querySelector('button').onclick=()=>{
+    if(notice.close)notice.close()
+    else notice.removeAttribute('open')
+  }
+  if(notice.showModal)notice.showModal()
+  else notice.setAttribute('open','')
+}
 const sound=createSound()
 let planning=null
 let dirty=true
@@ -484,6 +494,7 @@ function render(dt){
 }
 function frame(now){
  requestAnimationFrame(frame)
+ if(notice.hasAttribute('open')){last=now;return}
  if(tab!=='drive'||panel||menuOpen()){last=now;return}
  if((!state.moving||state.m.tour&&!state.glance)&&!Object.values(keys).some(Boolean)){
    if(!dirty&&state.m.flash===undefined){last=now;return}

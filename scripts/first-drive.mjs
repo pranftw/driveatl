@@ -24,6 +24,9 @@ async function play(method){
  }
  const cdp=touch?await page.context().newCDPSession(page):null
  await page.goto(url.href)
+ const notice=page.getByRole('dialog',{name:'For learning only'})
+ await notice.getByText('Continue').click()
+ await notice.waitFor({state:'hidden'})
  await page.waitForSelector('#drive.tour')
  await page.waitForFunction(()=>document.fonts.status==='loaded')
  await page.waitForTimeout(550)
@@ -31,6 +34,7 @@ async function play(method){
  await page.locator('#tip').click()
  await page.waitForSelector('#drive:not(.tour)')
  await page.reload()
+ await notice.getByText('Continue').click()
  await page.waitForSelector('#drive:not(.tour) .lessonhead')
  await page.waitForFunction(()=>document.querySelector('#lessonTitle')?.textContent==='Your first stop')
  const deterministic=new URL(url)
