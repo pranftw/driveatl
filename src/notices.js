@@ -3,10 +3,11 @@ import ocean from '../LICENSE.oceandrive.md?raw'
 import three from '../node_modules/three/LICENSE?raw'
 import lucide from '../node_modules/lucide/LICENSE?raw'
 import geist from '../node_modules/@fontsource-variable/geist/LICENSE?raw'
-import {icon} from './icons.js'
 
+// Pranav's inline link mark uses the full square, from baseline to cap height.
+const linkArrow='<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M.6 .6H9.4V9.4M.6 9.4L9.4 .6"/></svg>'
 export const credits=`<div class="credits">
-  <span>Idea by <a href="https://pranavsastry.com/" rel="author noopener noreferrer" target="_blank">Pranav${icon('ArrowUpRight',15)}</a></span>
+  <span>Idea by <a href="https://pranavsastry.com/" rel="author noopener noreferrer" target="_blank">Pranav${linkArrow}</a></span>
   <span aria-hidden="true">·</span>
   <span>Built by <strong>ChatGPT</strong></span>
 </div>`
