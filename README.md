@@ -1,6 +1,16 @@
 # DriveATL
 
-[Play DriveATL](https://driveatl-permit-6817.observantforum5.chatgpt.site/) in your browser. Drive down Peachtree Street, find a gap on the Downtown Connector or try a parallel park before taking a Georgia practice test.
+DriveATL is a free browser game for learning Georgia’s driving rules and regulations on simulated streets and freeways around Atlanta.
+
+**[Play DriveATL](https://driveatl-permit-6817.observantforum5.chatgpt.site/)** on your phone or computer.
+
+## Why I built DriveATL
+
+While studying for my Georgia learner’s permit, I wanted a way to make the rules in the driver’s manual more interesting to learn. I kept coming back to four-way stops. What if the car on my right stopped just after I did? What if we stopped at the same time?
+
+I built DriveATL with ChatGPT so I could try both situations at the same intersection. You decide when to go, see how the other drivers respond and get feedback if you make a mistake. Then you can change the arrival order and see how that changes your decision.
+
+The idea is to play alongside the manual. Read up on a rule, try it in a guided lesson, then turn off the hints and see if you can apply it on your own. **You’ll still need real driving practice with a qualified supervisor.**
 
 [![DriveATL gameplay on Peachtree Street approaching Atlanta’s Fox Theatre](public/driveatl-peachtree.jpg)](https://driveatl-permit-6817.observantforum5.chatgpt.site/)
 
@@ -14,7 +24,9 @@ The walkthrough guides you through a right turn. Use the arrow keys or WASD to d
 
 Progress stays in your browser. Driving requires WebGL 2. The handbook and permit practice also work without it.
 
-DriveATL is an independent learning game. The roads and test situations are simulations. Check the [Georgia DDS Drivers’ Manual](https://dds.georgia.gov/drivers-manual) for current guidance and practice with a qualified supervisor. Playing does not count toward supervised driving hours.
+## For learning only
+
+DriveATL is independent of the Georgia Department of Driver Services (DDS). AI-generated lessons and feedback may contain mistakes. Use caution and verify the rules in the current [Georgia DDS Drivers’ Manual](https://dds.georgia.gov/drivers-manual). Playing does not count toward supervised driving hours or guarantee a passing score. Never play while driving.
 
 ## Run locally
 
